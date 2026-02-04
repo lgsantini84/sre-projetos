@@ -1,0 +1,373 @@
+{% extends "base.html" %}
+{% block title %}Editar Projeto - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projetos</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.project_detail', project_id=project.id) }}">{{ project.name|truncate(30) }}</a></li>
+<li class="breadcrumb-item active">Editar</li>
+{% endblock %}
+
+{% block page_title %}Editar Projeto{% endblock %}
+{% block page_description %}Modificar informações do projeto {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0">
+                    <i class="fas fa-edit me-2"></i>
+                    Editar Projeto: {{ project.name }}
+                </h5>
+            </div>
+
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('projects.edit_project', project_id=project.id) }}" id="editProjectForm">
+                    {{ form.hidden_tag() }}
+
+                    <!-- Informações Básicas -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-info-circle me-2 text-primary"></i>Informações Básicas
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                {{ form.name.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else ""), placeholder="Nome do projeto") }}
+                                {% if form.name.errors %}
+                                    <div class="invalid-feedback">{{ form.name.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                {{ form.code.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.code(class="form-control" + (" is-invalid" if form.code.errors else ""), placeholder="PRJ-001", readonly=True) }}
+                                <small class="text-muted">Código não pode ser alterado</small>
+                                {% if form.code.errors %}
+                                    <div class="invalid-feedback">{{ form.code.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.description.label(class="form-label fw-bold") }}
+                            {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows=4, placeholder="Descrição detalhada do projeto...") }}
+                            {% if form.description.errors %}
+                                <div class="invalid-feedback">{{ form.description.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Status e Prioridade -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-flag me-2 text-primary"></i>Status e Prioridade
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                {{ form.status.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.status(class="form-select" + (" is-invalid" if form.status.errors else "")) }}
+                                {% if form.status.errors %}
+                                    <div class="invalid-feedback">{{ form.status.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                {{ form.priority.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.priority(class="form-select" + (" is-invalid" if form.priority.errors else "")) }}
+                                {% if form.priority.errors %}
+                                    <div class="invalid-feedback">{{ form.priority.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                {{ form.progress.label(class="form-label fw-bold") }}
+                                {{ form.progress(class="form-range", min=0, max=100, step=1) }}
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">0%</small>
+                                    <small class="fw-bold" id="progressValue">{{ project.progress }}%</small>
+                                    <small class="text-muted">100%</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gerenciamento -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-users-cog me-2 text-primary"></i>Gerenciamento
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.manager_id.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.manager_id(class="form-select select2" + (" is-invalid" if form.manager_id.errors else "")) }}
+                                {% if form.manager_id.errors %}
+                                    <div class="invalid-feedback">{{ form.manager_id.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                {{ form.client_id.label(class="form-label fw-bold") }}
+                                {{ form.client_id(class="form-select select2" + (" is-invalid" if form.client_id.errors else "")) }}
+                                <small class="text-muted">Opcional</small>
+                                {% if form.client_id.errors %}
+                                    <div class="invalid-feedback">{{ form.client_id.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Datas -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-calendar-alt me-2 text-primary"></i>Datas e Prazos
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                {{ form.start_date.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.start_date(class="form-control" + (" is-invalid" if form.start_date.errors else ""), type="date") }}
+                                {% if form.start_date.errors %}
+                                    <div class="invalid-feedback">{{ form.start_date.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                {{ form.target_end_date.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.target_end_date(class="form-control" + (" is-invalid" if form.target_end_date.errors else ""), type="date") }}
+                                {% if form.target_end_date.errors %}
+                                    <div class="invalid-feedback">{{ form.target_end_date.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                {{ form.actual_end_date.label(class="form-label fw-bold") }}
+                                {{ form.actual_end_date(class="form-control" + (" is-invalid" if form.actual_end_date.errors else ""), type="date") }}
+                                <small class="text-muted">Preencher quando concluído</small>
+                                {% if form.actual_end_date.errors %}
+                                    <div class="invalid-feedback">{{ form.actual_end_date.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Orçamento -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-money-bill-wave me-2 text-primary"></i>Orçamento e Custos
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.budget.label(class="form-label fw-bold") }}
+                                <div class="input-group">
+                                    <span class="input-group-text">R$</span>
+                                    {{ form.budget(class="form-control" + (" is-invalid" if form.budget.errors else ""), placeholder="0.00", step="0.01") }}
+                                    {% if form.budget.errors %}
+                                        <div class="invalid-feedback">{{ form.budget.errors[0] }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Custo Atual</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">R$</span>
+                                    <input type="text" class="form-control" value="{{ project.actual_cost|default(0)|format_currency }}" readonly>
+                                </div>
+                                <small class="text-muted">Calculado automaticamente</small>
+                            </div>
+                        </div>
+
+                        {% if project.budget and project.actual_cost %}
+                        <div class="alert alert-info">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span>Uso do Orçamento</span>
+                                <span class="fw-bold">{{ ((project.actual_cost / project.budget) * 100)|round(1) }}%</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-{{ 'danger' if (project.actual_cost / project.budget * 100) > 90 else 'warning' if (project.actual_cost / project.budget * 100) > 70 else 'success' }}"
+                                     style="width: {{ ((project.actual_cost / project.budget) * 100)|round(1) }}%"></div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Tags e Categorias -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-tags me-2 text-primary"></i>Categorização
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.category.label(class="form-label fw-bold") }}
+                                {{ form.category(class="form-select" + (" is-invalid" if form.category.errors else "")) }}
+                                {% if form.category.errors %}
+                                    <div class="invalid-feedback">{{ form.category.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                {{ form.tags.label(class="form-label fw-bold") }}
+                                {{ form.tags(class="form-control" + (" is-invalid" if form.tags.errors else ""), placeholder="Tag1, Tag2, Tag3") }}
+                                <small class="text-muted">Separe as tags por vírgula</small>
+                                {% if form.tags.errors %}
+                                    <div class="invalid-feedback">{{ form.tags.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Configurações Adicionais -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-cog me-2 text-primary"></i>Configurações Adicionais
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <div class="form-check form-switch">
+                                    {{ form.is_public(class="form-check-input") }}
+                                    {{ form.is_public.label(class="form-check-label") }}
+                                    <small class="text-muted d-block">Projetos públicos podem ser visualizados por todos os usuários</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-12 mb-3">
+                                <div class="form-check form-switch">
+                                    {{ form.enable_notifications(class="form-check-input") }}
+                                    {{ form.enable_notifications.label(class="form-check-label") }}
+                                    <small class="text-muted d-block">Notificar membros sobre atualizações importantes</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between align-items-center pt-4 border-top">
+                        <a href="{{ url_for('projects.project_detail', project_id=project.id) }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-2"></i>Cancelar
+                        </a>
+
+                        <div>
+                            <button type="submit" name="action" value="save" class="btn btn-primary px-4">
+                                <i class="fas fa-save me-2"></i>Salvar Alterações
+                            </button>
+                            <button type="submit" name="action" value="save_and_continue" class="btn btn-success px-4">
+                                <i class="fas fa-check me-2"></i>Salvar e Continuar Editando
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Project History -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-light py-3">
+                <h6 class="mb-0">
+                    <i class="fas fa-history me-2"></i>Histórico de Alterações
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    {% for change in project.change_history %}
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-primary"></div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>{{ change.user.full_name }}</strong> {{ change.action }}
+                                </div>
+                                <small class="text-muted">{{ change.created_at|time_ago }}</small>
+                            </div>
+                            {% if change.details %}
+                            <small class="text-muted">{{ change.details }}</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-history fa-3x mb-3 opacity-50"></i>
+                        <p>Nenhuma alteração registrada ainda</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Initialize Select2
+    $('.select2').select2({
+        theme: 'bootstrap-5',
+        width: '100%'
+    });
+
+    // Progress slider update
+    $('#progress').on('input', function() {
+        $('#progressValue').text($(this).val() + '%');
+    });
+
+    // Date validation
+    $('#start_date, #target_end_date').on('change', function() {
+        const startDate = new Date($('#start_date').val());
+        const endDate = new Date($('#target_end_date').val());
+
+        if (startDate && endDate && startDate > endDate) {
+            toastr.warning('A data de início não pode ser posterior à data de término');
+        }
+    });
+
+    // Form validation
+    $('#editProjectForm').on('submit', function(e) {
+        let isValid = true;
+
+        // Check required fields
+        const requiredFields = ['name', 'code', 'status', 'priority', 'manager_id', 'start_date', 'target_end_date'];
+        requiredFields.forEach(function(field) {
+            const input = $(`[name="${field}"]`);
+            if (!input.val()) {
+                input.addClass('is-invalid');
+                isValid = false;
+            } else {
+                input.removeClass('is-invalid');
+            }
+        });
+
+        if (!isValid) {
+            e.preventDefault();
+            toastr.error('Por favor, preencha todos os campos obrigatórios');
+            return false;
+        }
+    });
+
+    // Auto-save draft (optional)
+    let autoSaveTimeout;
+    $('input, textarea, select').on('change', function() {
+        clearTimeout(autoSaveTimeout);
+        autoSaveTimeout = setTimeout(function() {
+            // Save draft to localStorage
+            const formData = $('#editProjectForm').serializeArray();
+            localStorage.setItem('project_edit_draft_{{ project.id }}', JSON.stringify(formData));
+        }, 2000);
+    });
+});
+</script>
+{% endblock %}

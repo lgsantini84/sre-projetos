@@ -1,0 +1,80 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Configurações - Administração{% endblock %}
+
+{% block page_icon %}<i class="fas fa-cog"></i>{% endblock %}
+{% block page_title %}Configurações do Sistema{% endblock %}
+{% block page_subtitle %}Gerenciar configurações e parâmetros do sistema{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active">Configurações</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="admin-card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h3><i class="fas fa-cogs me-2"></i>Configurações</h3>
+                    <a href="{{ url_for('admin.create_setting') }}" class="btn btn-admin btn-admin-primary">
+                        <i class="fas fa-plus me-2"></i>Nova Configuração
+                    </a>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="table" id="settingsTable">
+                    <thead>
+                        <tr>
+                            <th>Chave</th>
+                            <th>Valor</th>
+                            <th>Descrição</th>
+                            <th>Categoria</th>
+                            <th>Última Atualização</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for setting in settings %}
+                        <tr>
+                            <td><code>{{ setting.key }}</code></td>
+                            <td><strong>{{ setting.value }}</strong></td>
+                            <td>{{ setting.description }}</td>
+                            <td><span class="badge-admin badge-admin-info">{{ setting.category }}</span></td>
+                            <td>{{ setting.updated_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{{ url_for('admin.edit_setting', setting_id=setting.id) }}" class="btn btn-admin-sm btn-admin-secondary">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-admin-sm btn-admin-danger" onclick="deleteSetting({{ setting.id }})">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$('#settingsTable').DataTable({
+    language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/pt-BR.json' }
+});
+
+function deleteSetting(id) {
+    if (confirm('Tem certeza que deseja excluir esta configuração?')) {
+        fetch(`/admin/settings/${id}/delete`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCSRFToken() }
+        }).then(() => location.reload());
+    }
+}
+</script>
+{% endblock %}

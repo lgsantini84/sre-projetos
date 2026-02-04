@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Novo Risco - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('risks.list_risks') }}">Riscos</a></li>
+<li class="breadcrumb-item active">Novo Risco</li>
+{% endblock %}
+
+{% block page_title %}Registrar Novo Risco{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-xl-8">
+        <form method="POST" action="{{ url_for('risks.create_risk') }}">
+            {{ form.hidden_tag() }}
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark py-3">
+                    <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Informações do Risco</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        {{ form.title.label(class="form-label fw-bold") }}<span class="text-danger">*</span>
+                        {{ form.title(class="form-control", placeholder="Título do risco") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.description.label(class="form-label fw-bold") }}<span class="text-danger">*</span>
+                        {{ form.description(class="form-control", rows=4) }}
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.project_id.label(class="form-label fw-bold") }}<span class="text-danger">*</span>
+                            {{ form.project_id(class="form-select") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.owner_id.label(class="form-label fw-bold") }}
+                            {{ form.owner_id(class="form-select") }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            {{ form.priority.label(class="form-label fw-bold") }}<span class="text-danger">*</span>
+                            {{ form.priority(class="form-select") }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            {{ form.probability.label(class="form-label fw-bold") }}<span class="text-danger">*</span>
+                            {{ form.probability(class="form-select") }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            {{ form.impact.label(class="form-label fw-bold") }}<span class="text-danger">*</span>
+                            {{ form.impact(class="form-select") }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        {{ form.mitigation_plan.label(class="form-label fw-bold") }}
+                        {{ form.mitigation_plan(class="form-control", rows=3) }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.contingency_plan.label(class="form-label fw-bold") }}
+                        {{ form.contingency_plan(class="form-control", rows=3) }}
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.estimated_cost.label(class="form-label fw-bold") }}
+                            <div class="input-group">
+                                <span class="input-group-text">R$</span>
+                                {{ form.estimated_cost(class="form-control", placeholder="0.00") }}
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.identified_date.label(class="form-label fw-bold") }}<span class="text-danger">*</span>
+                            {{ form.identified_date(class="form-control", type="date") }}
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer py-3">
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('risks.list_risks') }}" class="btn btn-outline-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-warning"><i class="fas fa-save me-2"></i>Salvar Risco</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

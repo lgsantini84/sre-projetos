@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Quadro de Tarefas - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('tasks.list_tasks') }}">Tarefas</a></li>
+<li class="breadcrumb-item active">Quadro Kanban</li>
+{% endblock %}
+
+{% block page_title %}Quadro de Tarefas{% endblock %}
+{% block page_description %}Visualização e gestão de todas as suas tarefas em formato Kanban{% endblock %}
+
+{% block page_actions %}
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTaskModal">
+    <i class="fas fa-plus me-2"></i>Nova Tarefa
+</button>
+<div class="btn-group ms-2">
+    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+        <i class="fas fa-filter me-2"></i>Filtros
+    </button>
+    <ul class="dropdown-menu">
+        <li><h6 class="dropdown-header">Projeto</h6></li>
+        <li><a class="dropdown-item" href="#" data-filter="project" data-value="">Todos</a></li>
+        {% for project in projects %}
+        <li><a class="dropdown-item" href="#" data-filter="project" data-value="{{ project.id }}">{{ project.name }}</a></li>
+        {% endfor %}
+        <li><hr class="dropdown-divider"></li>
+        <li><h6 class="dropdown-header">Prioridade</h6></li>
+        <li><a class="dropdown-item" href="#" data-filter="priority" data-value="">Todas</a></li>
+        <li><a class="dropdown-item" href="#" data-filter="priority" data-value="high">Alta</a></li>
+        <li><a class="dropdown-item" href="#" data-filter="priority" data-value="medium">Média</a></li>
+        <li><a class="dropdown-item" href="#" data-filter="priority" data-value="low">Baixa</a></li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/kanban.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <i class="fas fa-tasks fa-2x text-secondary mb-2"></i>
+                        <h3 class="mb-0">{{ stats.todo }}</h3>
+                        <small class="text-muted">A Fazer</small>
+                    </div>
+                    <div class="col-md-3">
+                        <i class="fas fa-spinner fa-2x text-primary mb-2"></i>
+                        <h3 class="mb-0">{{ stats.in_progress }}</h3>
+                        <small class="text-muted">Em Andamento</small>
+                    </div>
+                    <div class="col-md-3">
+                        <i class="fas fa-search fa-2x text-warning mb-2"></i>
+                        <h3 class="mb-0">{{ stats.review }}</h3>
+                        <small class="text-muted">Em Revisão</small>
+                    </div>
+                    <div class="col-md-3">
+                        <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                        <h3 class="mb-0">{{ stats.done }}</h3>
+                        <small class="text-muted">Concluído</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="kanban-board" id="kanbanBoard">
+    <!-- To Do -->
+    <div class="kanban-column" data-status="todo">
+        <div class="kanban-column-header">
+            <div class="kanban-column-title">
+                <i class="fas fa-circle text-secondary me-2"></i>A Fazer
+            </div>
+            <span class="badge bg-secondary">{{ tasks|selectattr('status', 'equalto', 'todo')|list|length }}</span>
+        </div>
+        <div class="kanban-cards" data-status="todo">
+            {% for task in tasks|selectattr('status', 'equalto', 'todo') %}
+            {% include 'tasks/_kanban_card.html' %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- In Progress -->
+    <div class="kanban-column" data-status="in_progress">
+        <div class="kanban-column-header">
+            <div class="kanban-column-title">
+                <i class="fas fa-circle text-primary me-2"></i>Em Andamento
+            </div>
+            <span class="badge bg-primary">{{ tasks|selectattr('status', 'equalto', 'in_progress')|list|length }}</span>
+        </div>
+        <div class="kanban-cards" data-status="in_progress">
+            {% for task in tasks|selectattr('status', 'equalto', 'in_progress') %}
+            {% include 'tasks/_kanban_card.html' %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Review -->
+    <div class="kanban-column" data-status="review">
+        <div class="kanban-column-header">
+            <div class="kanban-column-title">
+                <i class="fas fa-circle text-warning me-2"></i>Em Revisão
+            </div>
+            <span class="badge bg-warning">{{ tasks|selectattr('status', 'equalto', 'review')|list|length }}</span>
+        </div>
+        <div class="kanban-cards" data-status="review">
+            {% for task in tasks|selectattr('status', 'equalto', 'review') %}
+            {% include 'tasks/_kanban_card.html' %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Done -->
+    <div class="kanban-column" data-status="done">
+        <div class="kanban-column-header">
+            <div class="kanban-column-title">
+                <i class="fas fa-circle text-success me-2"></i>Concluído
+            </div>
+            <span class="badge bg-success">{{ tasks|selectattr('status', 'equalto', 'done')|list|length }}</span>
+        </div>
+        <div class="kanban-cards" data-status="done">
+            {% for task in tasks|selectattr('status', 'equalto', 'done') %}
+            {% include 'tasks/_kanban_card.html' %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<style>
+.kanban-board {
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    padding-bottom: 20px;
+    min-height: 70vh;
+}
+
+.kanban-column {
+    flex: 0 0 320px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 15px;
+}
+
+.kanban-column-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.kanban-column-title {
+    font-weight: 600;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+}
+
+.kanban-cards {
+    min-height: 200px;
+}
+
+.kanban-card {
+    background: white;
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    cursor: move;
+    transition: all 0.3s ease;
+}
+
+.kanban-card:hover {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+}
+
+.kanban-card.dragging {
+    opacity: 0.5;
+}
+
+.drag-over {
+    background: #e3f2fd;
+    border: 2px dashed #2196F3;
+}
+</style>
+
+<!-- Create task partial -->
+{% include 'tasks/_create_modal.html' %}
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/kanban.js') }}"></script>
+<script>
+// Initialize Kanban functionality
+initKanban();
+
+// Filter functionality
+document.querySelectorAll('[data-filter]').forEach(item => {
+    item.addEventListener('click', function(e) {
+        e.preventDefault();
+        const filterType = this.getAttribute('data-filter');
+        const filterValue = this.getAttribute('data-value');
+        applyFilter(filterType, filterValue);
+    });
+});
+
+function applyFilter(type, value) {
+    // Implementation for filtering tasks
+    console.log(`Filter: ${type} = ${value}`);
+}
+</script>
+{% endblock %}

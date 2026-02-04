@@ -1,0 +1,180 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Ajuda - Administração{% endblock %}
+
+{% block page_title %}Central de Ajuda - Administração{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="admin-card">
+            <div class="card-body">
+                <div class="input-group input-group-lg">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" class="form-control" placeholder="Buscar na documentação..." id="searchHelp">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="admin-card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-list me-2"></i>Categorias</h6>
+            </div>
+            <div class="list-group list-group-flush">
+                <a href="#getting-started" class="list-group-item list-group-item-action">
+                    <i class="fas fa-play-circle me-2"></i>Primeiros Passos
+                </a>
+                <a href="#users" class="list-group-item list-group-item-action">
+                    <i class="fas fa-users me-2"></i>Gerenciar Usuários
+                </a>
+                <a href="#projects" class="list-group-item list-group-item-action">
+                    <i class="fas fa-project-diagram me-2"></i>Gerenciar Projetos
+                </a>
+                <a href="#settings" class="list-group-item list-group-item-action">
+                    <i class="fas fa-cog me-2"></i>Configurações
+                </a>
+                <a href="#security" class="list-group-item list-group-item-action">
+                    <i class="fas fa-shield-alt me-2"></i>Segurança
+                </a>
+                <a href="#maintenance" class="list-group-item list-group-item-action">
+                    <i class="fas fa-tools me-2"></i>Manutenção
+                </a>
+                <a href="#troubleshooting" class="list-group-item list-group-item-action">
+                    <i class="fas fa-wrench me-2"></i>Solução de Problemas
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-9">
+        <!-- Getting Started -->
+        <div class="admin-card mb-4" id="getting-started">
+            <div class="card-header">
+                <h3><i class="fas fa-play-circle me-2"></i>Primeiros Passos</h3>
+            </div>
+            <div class="card-body">
+                <h5>Bem-vindo ao Painel de Administração</h5>
+                <p>Este guia irá ajudá-lo a começar a usar o sistema de administração.</p>
+
+                <h6 class="mt-3">1. Dashboard</h6>
+                <p>O dashboard fornece uma visão geral de todas as métricas importantes do sistema.</p>
+
+                <h6 class="mt-3">2. Gerenciar Usuários</h6>
+                <p>Crie, edite e gerencie contas de usuário. Você pode atribuir diferentes funções e permissões.</p>
+
+                <h6 class="mt-3">3. Configurações</h6>
+                <p>Configure os parâmetros do sistema de acordo com suas necessidades.</p>
+            </div>
+        </div>
+
+        <!-- Users Management -->
+        <div class="admin-card mb-4" id="users">
+            <div class="card-header">
+                <h3><i class="fas fa-users me-2"></i>Gerenciar Usuários</h3>
+            </div>
+            <div class="card-body">
+                <h5>Como criar um novo usuário</h5>
+                <ol>
+                    <li>Acesse o menu "Usuários"</li>
+                    <li>Clique em "Novo Usuário"</li>
+                    <li>Preencha o formulário com as informações necessárias</li>
+                    <li>Selecione a função apropriada</li>
+                    <li>Clique em "Salvar"</li>
+                </ol>
+
+                <h6 class="mt-3">Funções de Usuário</h6>
+                <ul>
+                    <li><strong>Admin:</strong> Acesso total ao sistema</li>
+                    <li><strong>Gerente de Projetos:</strong> Pode gerenciar projetos e tarefas</li>
+                    <li><strong>Membro da Equipe:</strong> Pode visualizar e atualizar tarefas atribuídas</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Security -->
+        <div class="admin-card mb-4" id="security">
+            <div class="card-header">
+                <h3><i class="fas fa-shield-alt me-2"></i>Segurança</h3>
+            </div>
+            <div class="card-body">
+                <h5>Melhores Práticas de Segurança</h5>
+                <ul>
+                    <li>Use senhas fortes e únicas</li>
+                    <li>Ative a autenticação de dois fatores quando disponível</li>
+                    <li>Revise regularmente os logs de auditoria</li>
+                    <li>Mantenha o sistema atualizado</li>
+                    <li>Faça backups regulares</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- FAQ -->
+        <div class="admin-card mb-4">
+            <div class="card-header">
+                <h3><i class="fas fa-question-circle me-2"></i>Perguntas Frequentes</h3>
+            </div>
+            <div class="card-body">
+                <div class="accordion" id="faqAccordion">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                Como resetar a senha de um usuário?
+                            </button>
+                        </h2>
+                        <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Acesse "Gerenciar Usuários", selecione o usuário e clique em "Resetar Senha".
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                Como fazer backup do sistema?
+                            </button>
+                        </h2>
+                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Acesse "Manutenção" e clique em "Fazer Backup" na seção de Banco de Dados.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                Como visualizar logs de auditoria?
+                            </button>
+                        </h2>
+                        <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Acesse o menu "Auditoria" para ver todos os logs de atividades do sistema.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contact Support -->
+        <div class="admin-card">
+            <div class="card-header bg-primary text-white">
+                <h3><i class="fas fa-life-ring me-2"></i>Precisa de Mais Ajuda?</h3>
+            </div>
+            <div class="card-body">
+                <p>Se você não encontrou a resposta que procurava, entre em contato com o suporte:</p>
+                <ul>
+                    <li><strong>Email:</strong> admin@example.com</li>
+                    <li><strong>Telefone:</strong> (11) 1234-5678</li>
+                    <li><strong>Documentação:</strong> <a href="#">docs.example.com</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

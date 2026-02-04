@@ -1,0 +1,50 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Editar Configuração - Administração{% endblock %}
+
+{% block page_title %}Editar Configuração{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin.system_settings') }}">Configurações</a></li>
+<li class="breadcrumb-item active">Editar</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="admin-card">
+            <div class="card-header">
+                <h3><i class="fas fa-edit me-2"></i>Editar Configuração</h3>
+            </div>
+            <form method="POST" action="{{ url_for('admin.edit_setting', setting_id=setting.id) }}">
+                <div class="mb-3">
+                    <label class="form-label">Chave *</label>
+                    <input type="text" class="form-control-admin" name="key" value="{{ setting.key }}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Valor *</label>
+                    <input type="text" class="form-control-admin" name="value" value="{{ setting.value }}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Descrição</label>
+                    <textarea class="form-control-admin" name="description" rows="3">{{ setting.description }}</textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Categoria *</label>
+                    <select class="form-select-admin" name="category" required>
+                        <option value="general" {{ 'selected' if setting.category == 'general' }}>Geral</option>
+                        <option value="email" {{ 'selected' if setting.category == 'email' }}>Email</option>
+                        <option value="security" {{ 'selected' if setting.category == 'security' }}>Segurança</option>
+                        <option value="api" {{ 'selected' if setting.category == 'api' }}>API</option>
+                        <option value="system" {{ 'selected' if setting.category == 'system' }}>Sistema</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <button type="submit" class="btn btn-admin btn-admin-primary">Salvar</button>
+                    <a href="{{ url_for('admin.system_settings') }}" class="btn btn-admin btn-admin-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

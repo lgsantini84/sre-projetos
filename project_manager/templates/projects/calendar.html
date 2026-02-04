@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block title %}Calendário - {{ project.name }} - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projetos</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.view_project', project_id=project.id) }}">{{ project.name }}</a></li>
+<li class="breadcrumb-item active">Calendário</li>
+{% endblock %}
+
+{% block page_title %}Calendário do Projeto{% endblock %}
+{% block page_description %}Visualização temporal de tarefas e marcos de {{ project.name }}{% endblock %}
+
+{% block page_actions %}
+<button type="button" class="btn btn-primary" id="addEventBtn">
+    <i class="fas fa-plus me-2"></i>Novo Evento
+</button>
+<a href="{{ url_for('projects.view_project', project_id=project.id) }}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-2"></i>Voltar ao Projeto
+</a>
+{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet">
+<style>
+.fc {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 20px;
+}
+
+.legend-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    margin-right: 8px;
+}
+
+.upcoming-events {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.event-item {
+    padding: 12px;
+    border-left: 4px solid;
+    margin-bottom: 10px;
+    background: #f8f9fa;
+    border-radius: 4px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Calendar -->
+    <div class="col-lg-9 mb-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Calendário</h5>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #3788d8;"></div>
+                            <small>Tarefas</small>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #28a745;"></div>
+                            <small>Marcos</small>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ffc107;"></div>
+                            <small>Reuniões</small>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #dc3545;"></div>
+                            <small>Prazos</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="calendar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upcoming Events Sidebar -->
+    <div class="col-lg-3">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0"><i class="fas fa-clock me-2"></i>Próximos Eventos</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="upcoming-events p-3">
+                    {% for event in upcoming_events %}
+                    <div class="event-item" style="border-left-color: {{ event.color }};">
+                        <h6 class="mb-1">{{ event.title }}</h6>
+                        <small class="text-muted">
+                            <i class="fas fa-calendar me-1"></i>{{ event.date.strftime('%d/%m/%Y') }}
+                        </small>
+                        {% if event.time %}
+                        <br><small class="text-muted">
+                            <i class="fas fa-clock me-1"></i>{{ event.time }}
+                        </small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Calendar Stats -->
+        <div class="card">
+            <div class="card-header bg-white">
+                <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Estatísticas</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <small class="text-muted">Tarefas Este Mês</small>
+                        <strong>{{ tasks_this_month }}</strong>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-primary" style="width: {{ (tasks_this_month / total_tasks * 100) if total_tasks > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <small class="text-muted">Marcos Este Mês</small>
+                        <strong>{{ milestones_this_month }}</strong>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-success" style="width: {{ (milestones_this_month / total_milestones * 100) if total_milestones > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-0">
+                    <div class="d-flex justify-content-between mb-1">
+                        <small class="text-muted">Reuniões Este Mês</small>
+                        <strong>{{ meetings_this_month }}</strong>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-warning" style="width: {{ (meetings_this_month / total_meetings * 100) if total_meetings > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const calendarEl = document.getElementById('calendar');
+
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
+        },
+        locale: 'pt-br',
+        buttonText: {
+            today: 'Hoje',
+            month: 'Mês',
+            week: 'Semana',
+            day: 'Dia',
+            list: 'Lista'
+        },
+        height: 650,
+        events: [
+            {% for task in tasks %}
+            {
+                id: 'task-{{ task.id }}',
+                title: '{{ task.title }}',
+                start: '{{ task.due_date.strftime("%Y-%m-%d") if task.due_date else "" }}',
+                color: '#3788d8',
+                url: '{{ url_for("tasks.view_task", task_id=task.id) }}',
+                extendedProps: {
+                    type: 'task',
+                    description: '{{ task.description|truncate(100) }}'
+                }
+            },
+            {% endfor %}
+            {% for milestone in milestones %}
+            {
+                id: 'milestone-{{ milestone.id }}',
+                title: '🎯 {{ milestone.name }}',
+                start: '{{ milestone.due_date.strftime("%Y-%m-%d") }}',
+                color: '#28a745',
+                allDay: true,
+                extendedProps: {
+                    type: 'milestone',
+                    description: '{{ milestone.description }}'
+                }
+            },
+            {% endfor %}
+            {% for meeting in meetings %}
+            {
+                id: 'meeting-{{ meeting.id }}',
+                title: '📅 {{ meeting.title }}',
+                start: '{{ meeting.date.strftime("%Y-%m-%d") }}T{{ meeting.time }}',
+                color: '#ffc107',
+                extendedProps: {
+                    type: 'meeting',
+                    description: '{{ meeting.description }}'
+                }
+            },
+            {% endfor %}
+        ],
+        eventClick: function(info) {
+            if (info.event.url) {
+                info.jsEvent.preventDefault();
+                window.open(info.event.url, '_blank');
+            }
+        },
+        eventDidMount: function(info) {
+            // Add tooltip
+            const tooltip = new bootstrap.Tooltip(info.el, {
+                title: info.event.extendedProps.description || info.event.title,
+                placement: 'top',
+                trigger: 'hover',
+                container: 'body'
+            });
+        },
+        dateClick: function(info) {
+            // Open add event modal with pre-filled date
+            document.getElementById('eventDate').value = info.dateStr;
+            new bootstrap.Modal(document.getElementById('addEventModal')).show();
+        }
+    });
+
+    calendar.render();
+
+    // Add event button
+    document.getElementById('addEventBtn').addEventListener('click', function() {
+        new bootstrap.Modal(document.getElementById('addEventModal')).show();
+    });
+});
+</script>
+
+<!-- Add Event Modal -->
+<div class="modal fade" id="addEventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Novo Evento</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('projects.add_calendar_event', project_id=project.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="eventTitle" class="form-label">Título *</label>
+                        <input type="text" class="form-control" id="eventTitle" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="eventType" class="form-label">Tipo *</label>
+                        <select class="form-select" id="eventType" name="type" required>
+                            <option value="task">Tarefa</option>
+                            <option value="milestone">Marco</option>
+                            <option value="meeting">Reunião</option>
+                            <option value="deadline">Prazo</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="eventDate" class="form-label">Data *</label>
+                            <input type="date" class="form-control" id="eventDate" name="date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="eventTime" class="form-label">Hora</label>
+                            <input type="time" class="form-control" id="eventTime" name="time">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="eventDescription" class="form-label">Descrição</label>
+                        <textarea class="form-control" id="eventDescription" name="description" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Criar Evento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

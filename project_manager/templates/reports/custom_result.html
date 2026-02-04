@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}{{ report.name }} - Resultado - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('reports.list_reports') }}">Relatórios</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('reports.custom_report') }}">Personalizado</a></li>
+<li class="breadcrumb-item active">Resultado</li>
+{% endblock %}
+
+{% block page_title %}{{ report.name }}{% endblock %}
+{% block page_description %}Gerado em {{ report.generated_at.strftime('%d/%m/%Y %H:%M') }}{% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-primary" onclick="exportReport('pdf')">
+    <i class="fas fa-file-pdf me-2"></i>PDF
+</button>
+<button class="btn btn-outline-primary" onclick="exportReport('excel')">
+    <i class="fas fa-file-excel me-2"></i>Excel
+</button>
+<button class="btn btn-outline-secondary" onclick="window.print()">
+    <i class="fas fa-print me-2"></i>Imprimir
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- Report Summary -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <h5>Sumário do Relatório</h5>
+                <div class="row mt-3">
+                    <div class="col-md-3">
+                        <small class="text-muted">Período</small>
+                        <p><strong>{{ report.period_start.strftime('%d/%m/%Y') }} - {{ report.period_end.strftime('%d/%m/%Y') }}</strong></p>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted">Total de Registros</small>
+                        <p><strong>{{ report.total_records }}</strong></p>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted">Filtros Aplicados</small>
+                        <p><strong>{{ report.filters_count }}</strong></p>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted">Agrupado Por</small>
+                        <p><strong>{{ report.group_by|default('Nenhum')|title }}</strong></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+{% if report.show_charts %}
+<div class="row mb-4">
+    {% for chart in report.charts %}
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h6 class="mb-0">{{ chart.title }}</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="chart{{ loop.index }}" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Data Table -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-table me-2"></i>Dados</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped" id="reportTable">
+                        <thead class="table-light">
+                            <tr>
+                                {% for column in report.columns %}
+                                <th>{{ column }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report.data %}
+                            <tr>
+                                {% for cell in row %}
+                                <td>{{ cell }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+$('#reportTable').DataTable({
+    language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/pt-BR.json' },
+    dom: 'Bfrtip',
+    buttons: ['copy', 'csv', 'excel']
+});
+
+{% for chart in report.charts %}
+new Chart(document.getElementById('chart{{ loop.index }}'), {
+    type: '{{ chart.type }}',
+    data: {{ chart.data|tojson }},
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+{% endfor %}
+
+function exportReport(format) {
+    window.location.href = `/reports/custom/{{ report.id }}/export?format=${format}`;
+}
+</script>
+{% endblock %}

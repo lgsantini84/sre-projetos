@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}Calendário - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item active">Calendário</li>
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <button class="btn btn-outline-primary" id="todayBtn">Hoje</button>
+    <div class="btn-group">
+        <button class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="fas fa-filter me-1"></i> Filtrar
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item filter-item" href="#" data-filter="all">Todos os Eventos</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item filter-item" href="#" data-filter="task">Tarefas</a></li>
+            <li><a class="dropdown-item filter-item" href="#" data-filter="milestone">Marcos</a></li>
+            <li><a class="dropdown-item filter-item" href="#" data-filter="meeting">Reuniões</a></li>
+            <li><a class="dropdown-item filter-item" href="#" data-filter="holiday">Feriados</a></li>
+        </ul>
+    </div>
+    <a href="{{ url_for('tasks.create_task') }}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i> Nova Tarefa
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css">
+<style>
+.fc {
+    font-size: 0.9rem;
+}
+
+.fc-event {
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 2px 4px;
+}
+
+.fc-event:hover {
+    opacity: 0.9;
+}
+
+.fc-day-today {
+    background-color: rgba(13, 110, 253, 0.1) !important;
+}
+
+.event-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+}
+
+.filter-active {
+    background-color: #e9ecef;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-calendar-alt me-2"></i> Calendário
+                    </h5>
+                    <div id="calendarLegend" class="d-none d-md-flex">
+                        <div class="d-flex align-items-center me-3">
+                            <span class="event-dot bg-primary"></span>
+                            <small class="text-muted">Tarefas</small>
+                        </div>
+                        <div class="d-flex align-items-center me-3">
+                            <span class="event-dot bg-danger"></span>
+                            <small class="text-muted">Marcos</small>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <span class="event-dot bg-warning"></span>
+                            <small class="text-muted">Feriados</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="calendar"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Event Modal -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="eventTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <table class="table table-sm">
+                    <tbody id="eventDetails">
+                        <!-- Dynamic content -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <a href="#" class="btn btn-primary" id="eventLink">Ver Detalhes</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales/pt-br.js"></script>
+<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+<script>
+$(document).ready(function() {
+    // Initialize calendar
+    const calendarEl = document.getElementById('calendar');
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        locale: 'pt-br',
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
+        },
+        buttonText: {
+            today: 'Hoje',
+            month: 'Mês',
+            week: 'Semana',
+            day: 'Dia',
+            list: 'Lista'
+        },
+        events: {{ events|safe }},
+        eventClick: function(info) {
+            showEventDetails(info.event);
+        },
+        eventDisplay: 'block',
+        eventTimeFormat: {
+            hour: '2-digit',
+            minute: '2-digit',
+            meridiem: false
+        }
+    });
+    
+    calendar.render();
+    
+    // Today button
+    $('#todayBtn').click(function() {
+        calendar.today();
+    });
+    
+    // Filter events
+    $('.filter-item').click(function(e) {
+        e.preventDefault();
+        const filter = $(this).data('filter');
+        
+        // Update active filter
+        $('.filter-item').removeClass('filter-active');
+        $(this).addClass('filter-active');
+        
+        // Apply filter
+        calendar.removeAllEvents();
+        calendar.addEventSource({{ events|safe }});
+        
+        if (filter !== 'all') {
+            calendar.getEvents().forEach(function(event) {
+                if (event.extendedProps.type !== filter) {
+                    event.setProp('display', 'none');
+                } else {
+                    event.setProp('display', 'auto');
+                }
+            });
+        }
+    });
+});
+
+function showEventDetails(event) {
+    const props = event.extendedProps;
+    
+    // Set modal title
+    $('#eventTitle').html(event.title);
+    
+    // Build details table
+    let details = '';
+    
+    if (props.type === 'task') {
+        details = `
+            <tr>
+                <th style="width: 120px;">Projeto:</th>
+                <td>${props.project || '-'}</td>
+            </tr>
+            <tr>
+                <th>Status:</th>
+                <td>
+                    <span class="badge bg-${props.status === 'completed' ? 'success' : props.status === 'in_progress' ? 'primary' : 'secondary'}">
+                        ${props.status || '-'}
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <th>Prioridade:</th>
+                <td>
+                    <span class="badge bg-${props.priority === 'high' ? 'danger' : props.priority === 'medium' ? 'warning' : 'secondary'}">
+                        ${props.priority || '-'}
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <th>Período:</th>
+                <td>
+                    ${event.start ? event.start.toLocaleDateString('pt-BR') : '-'}
+                    ${event.end ? ' até ' + event.end.toLocaleDateString('pt-BR') : ''}
+                </td>
+            </tr>
+        `;
+    } else if (props.type === 'milestone') {
+        details = `
+            <tr>
+                <th style="width: 120px;">Projeto:</th>
+                <td>${props.project || '-'}</td>
+            </tr>
+            <tr>
+                <th>Status:</th>
+                <td>
+                    <span class="badge bg-${props.status === 'completed' ? 'success' : props.status === 'pending' ? 'warning' : 'secondary'}">
+                        ${props.status || '-'}
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <th>Data:</th>
+                <td>${event.start ? event.start.toLocaleDateString('pt-BR') : '-'}</td>
+            </tr>
+        `;
+    } else if (props.type === 'holiday') {
+        details = `
+            <tr>
+                <th style="width: 120px;">Tipo:</th>
+                <td>Feriado</td>
+            </tr>
+            <tr>
+                <th>Data:</th>
+                <td>${event.start ? event.start.toLocaleDateString('pt-BR') : '-'}</td>
+            </tr>
+        `;
+    }
+    
+    $('#eventDetails').html(details);
+    
+    // Set link
+    if (props.url) {
+        $('#eventLink').attr('href', props.url).show();
+    } else {
+        $('#eventLink').hide();
+    }
+    
+    // Show modal
+    $('#eventModal').modal('show');
+}
+</script>
+{% endblock %}
+{% endblock %}

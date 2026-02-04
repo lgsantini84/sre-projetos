@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+{% block title %}Equipe - {{ project.name }} - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projetos</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.project_detail', project_id=project.id) }}">{{ project.name|truncate(30) }}</a></li>
+<li class="breadcrumb-item active">Equipe</li>
+{% endblock %}
+
+{% block page_title %}Equipe do Projeto{% endblock %}
+{% block page_description %}{{ project.name }}{% endblock %}
+
+{% block page_actions %}
+{% if can_edit %}
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addMemberModal">
+    <i class="fas fa-user-plus me-2"></i>Adicionar Membro
+</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Team Members List -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users me-2"></i>Membros da Equipe
+                        <span class="badge bg-primary ms-2">{{ team_members|length }}</span>
+                    </h5>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-secondary active" data-view="grid">
+                            <i class="fas fa-th"></i>
+                        </button>
+                        <button class="btn btn-outline-secondary" data-view="list">
+                            <i class="fas fa-list"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body" id="teamView">
+                <!-- Grid View -->
+                <div class="row" id="gridView">
+                    {% for member in team_members %}
+                    <div class="col-md-6 col-lg-4 mb-4">
+                        <div class="card h-100 team-member-card border-0 shadow-sm">
+                            <div class="card-body text-center">
+                                <div class="position-relative d-inline-block mb-3">
+                                    <div class="avatar-lg rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center mx-auto">
+                                        {% if member.user.avatar %}
+                                        <img src="{{ url_for('static', filename='uploads/avatars/' + member.user.avatar) }}"
+                                             alt="{{ member.user.full_name }}"
+                                             class="rounded-circle" style="width: 80px; height: 80px; object-fit: cover;">
+                                        {% else %}
+                                        <i class="fas fa-user fa-2x text-primary"></i>
+                                        {% endif %}
+                                    </div>
+                                    {% if member.user.id == project.manager_id %}
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                        <i class="fas fa-crown"></i>
+                                    </span>
+                                    {% endif %}
+                                </div>
+
+                                <h6 class="fw-bold mb-1">{{ member.user.full_name }}</h6>
+                                <p class="text-muted small mb-2">{{ member.role_display }}</p>
+
+                                <div class="d-flex justify-content-center gap-2 mb-3">
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-clock me-1"></i>{{ member.allocated_hours }}h/sem
+                                    </span>
+                                    <span class="badge bg-{{ 'success' if member.is_active else 'secondary' }}">
+                                        {{ 'Ativo' if member.is_active else 'Inativo' }}
+                                    </span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <small class="text-muted">Tarefas Atribuídas</small>
+                                    <div class="progress mt-1" style="height: 6px;">
+                                        <div class="progress-bar bg-success" style="width: {{ member.completed_tasks_percentage }}%" title="Concluídas"></div>
+                                        <div class="progress-bar bg-primary" style="width: {{ member.in_progress_tasks_percentage }}%" title="Em Progresso"></div>
+                                    </div>
+                                    <small class="text-muted">{{ member.task_count }} tarefas</small>
+                                </div>
+
+                                <div class="d-flex gap-2 justify-content-center">
+                                    <a href="mailto:{{ member.user.email }}" class="btn btn-sm btn-outline-primary" title="Email">
+                                        <i class="fas fa-envelope"></i>
+                                    </a>
+                                    <a href="{{ url_for('auth.user_profile', user_id=member.user.id) }}" class="btn btn-sm btn-outline-info" title="Perfil">
+                                        <i class="fas fa-user"></i>
+                                    </a>
+                                    {% if can_edit and member.user.id != project.manager_id %}
+                                    <button class="btn btn-sm btn-outline-danger remove-member" data-member-id="{{ member.id }}" title="Remover">
+                                        <i class="fas fa-user-times"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- List View (Hidden by default) -->
+                <div class="table-responsive d-none" id="listView">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Membro</th>
+                                <th>Função</th>
+                                <th>Alocação</th>
+                                <th>Tarefas</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for member in team_members %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center me-3">
+                                            <i class="fas fa-user text-primary"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold">
+                                                {{ member.user.full_name }}
+                                                {% if member.user.id == project.manager_id %}
+                                                <i class="fas fa-crown text-warning ms-1" title="Gerente"></i>
+                                                {% endif %}
+                                            </div>
+                                            <small class="text-muted">{{ member.user.email }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ member.role_display }}</td>
+                                <td><span class="badge bg-info">{{ member.allocated_hours }}h/sem</span></td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress flex-grow-1 me-2" style="height: 6px; width: 100px;">
+                                            <div class="progress-bar bg-success" style="width: {{ member.completed_tasks_percentage }}%"></div>
+                                            <div class="progress-bar bg-primary" style="width: {{ member.in_progress_tasks_percentage }}%"></div>
+                                        </div>
+                                        <small>{{ member.task_count }}</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if member.is_active else 'secondary' }}">
+                                        {{ 'Ativo' if member.is_active else 'Inativo' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="mailto:{{ member.user.email }}" class="btn btn-outline-primary">
+                                            <i class="fas fa-envelope"></i>
+                                        </a>
+                                        <a href="{{ url_for('auth.user_profile', user_id=member.user.id) }}" class="btn btn-outline-info">
+                                            <i class="fas fa-user"></i>
+                                        </a>
+                                        {% if can_edit and member.user.id != project.manager_id %}
+                                        <button class="btn btn-outline-danger remove-member" data-member-id="{{ member.id }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Team Statistics -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Estatísticas da Equipe</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Total de Membros</span>
+                        <span class="fw-bold">{{ team_members|length }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Membros Ativos</span>
+                        <span class="fw-bold text-success">{{ active_members_count }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Horas Alocadas/Semana</span>
+                        <span class="fw-bold text-primary">{{ total_allocated_hours }}h</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Tarefas Totais</span>
+                        <span class="fw-bold">{{ total_team_tasks }}</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="mb-3">Distribuição por Função</h6>
+                    <canvas id="roleChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Workload -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="fas fa-tasks me-2"></i>Carga de Trabalho</h6>
+            </div>
+            <div class="card-body">
+                {% for member in team_members|sort(attribute='task_count', reverse=True)[:5] %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <small class="fw-bold">{{ member.user.full_name|truncate(20) }}</small>
+                        <small class="text-muted">{{ member.task_count }} tarefas</small>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-{{ 'danger' if member.task_count > 10 else 'warning' if member.task_count > 5 else 'success' }}"
+                             style="width: {{ (member.task_count / total_team_tasks * 100) if total_team_tasks > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Member Modal -->
+<div class="modal fade" id="addMemberModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-user-plus me-2"></i>Adicionar Membro à Equipe</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addMemberForm" method="POST" action="{{ url_for('projects.add_team_member', project_id=project.id) }}">
+                {{ csrf_token() }}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Usuário <span class="text-danger">*</span></label>
+                        <select class="form-select select2" name="user_id" required>
+                            <option value="">Selecione um usuário</option>
+                            {% for user in available_users %}
+                            <option value="{{ user.id }}">{{ user.full_name }} ({{ user.email }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Função <span class="text-danger">*</span></label>
+                        <select class="form-select" name="role" required>
+                            <option value="">Selecione uma função</option>
+                            <option value="developer">Desenvolvedor</option>
+                            <option value="designer">Designer</option>
+                            <option value="analyst">Analista</option>
+                            <option value="tester">Testador</option>
+                            <option value="stakeholder">Stakeholder</option>
+                            <option value="other">Outro</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Horas Alocadas por Semana <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" name="allocated_hours" min="1" max="40" value="20" required>
+                        <small class="text-muted">Máximo: 40 horas</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_active" id="is_active" checked>
+                            <label class="form-check-label" for="is_active">
+                                Membro ativo
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Adicionar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+$(document).ready(function() {
+    // View Toggle
+    $('[data-view]').click(function() {
+        const view = $(this).data('view');
+        $('[data-view]').removeClass('active');
+        $(this).addClass('active');
+
+        if (view === 'grid') {
+            $('#gridView').removeClass('d-none');
+            $('#listView').addClass('d-none');
+        } else {
+            $('#gridView').addClass('d-none');
+            $('#listView').removeClass('d-none');
+        }
+    });
+
+    // Remove Member
+    $('.remove-member').click(function() {
+        const memberId = $(this).data('member-id');
+
+        if (confirm('Tem certeza que deseja remover este membro da equipe?')) {
+            $.ajax({
+                url: `/api/projects/{{ project.id }}/members/${memberId}`,
+                method: 'DELETE',
+                success: function() {
+                    toastr.success('Membro removido com sucesso!');
+                    location.reload();
+                },
+                error: function() {
+                    toastr.error('Erro ao remover membro.');
+                }
+            });
+        }
+    });
+
+    // Role Distribution Chart
+    const roleData = {{ role_distribution|tojson }};
+    const ctx = document.getElementById('roleChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(roleData),
+            datasets: [{
+                data: Object.values(roleData),
+                backgroundColor: [
+                    '#0d6efd', '#6610f2', '#6f42c1', '#d63384',
+                    '#dc3545', '#fd7e14', '#ffc107', '#28a745'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    // Initialize Select2 in modal
+    $('#addMemberModal').on('shown.bs.modal', function() {
+        $('.select2').select2({
+            theme: 'bootstrap-5',
+            dropdownParent: $('#addMemberModal')
+        });
+    });
+});
+</script>
+{% endblock %}

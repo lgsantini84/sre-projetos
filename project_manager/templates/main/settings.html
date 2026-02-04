@@ -1,0 +1,686 @@
+{% extends "base.html" %}
+{% block title %}Configurações - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item active">Configurações</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-3">
+        <!-- Settings Navigation -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="fas fa-cog me-2"></i> Configurações</h6>
+            </div>
+            <div class="list-group list-group-flush">
+                <a href="#profile" class="list-group-item list-group-item-action active" data-bs-toggle="list">
+                    <i class="fas fa-user me-2"></i> Perfil
+                </a>
+                <a href="#notifications" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="fas fa-bell me-2"></i> Notificações
+                </a>
+                <a href="#display" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="fas fa-desktop me-2"></i> Aparência
+                </a>
+                <a href="#security" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="fas fa-shield-alt me-2"></i> Segurança
+                </a>
+                <a href="#integrations" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="fas fa-puzzle-piece me-2"></i> Integrações
+                </a>
+                <a href="#export" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                    <i class="fas fa-download me-2"></i> Exportar Dados
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-9">
+        <!-- Settings Content -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">Configurações do Usuário</h5>
+            </div>
+            
+            <div class="card-body">
+                <div class="tab-content">
+                    <!-- Profile Tab -->
+                    <div class="tab-pane fade show active" id="profile">
+                        <form method="POST" action="{{ url_for('main.settings') }}">
+                            {{ form.hidden_tag() }}
+                            
+                            <h6 class="mb-4 border-bottom pb-2">
+                                <i class="fas fa-user me-2"></i> Informações do Perfil
+                            </h6>
+                            
+                            <div class="row mb-4">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Nome Completo</label>
+                                    <input type="text" class="form-control" value="{{ current_user.full_name }}" readonly>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Email</label>
+                                    <input type="text" class="form-control" value="{{ current_user.email }}" readonly>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-4">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Departamento</label>
+                                    <input type="text" class="form-control" value="{{ current_user.department or 'Não informado' }}" readonly>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Cargo</label>
+                                    <input type="text" class="form-control" value="{{ current_user.position or 'Não informado' }}" readonly>
+                                </div>
+                            </div>
+                            
+                            <div class="text-end">
+                                <a href="{{ url_for('auth.profile') }}" class="btn btn-primary">
+                                    <i class="fas fa-edit me-1"></i> Editar Perfil
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Notifications Tab -->
+                    <div class="tab-pane fade" id="notifications">
+                        <h6 class="mb-4 border-bottom pb-2">
+                            <i class="fas fa-bell me-2"></i> Configurações de Notificação
+                        </h6>
+                        
+                        <form id="notificationSettings">
+                            <div class="mb-4">
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="emailNotifications" checked>
+                                    <label class="form-check-label fw-bold" for="emailNotifications">
+                                        Notificações por Email
+                                    </label>
+                                    <div class="form-text">
+                                        Receba notificações importantes por email
+                                    </div>
+                                </div>
+                                
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="pushNotifications" checked>
+                                    <label class="form-check-label fw-bold" for="pushNotifications">
+                                        Notificações Push
+                                    </label>
+                                    <div class="form-text">
+                                        Receba notificações no navegador
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <h6 class="mb-3">Tipos de Notificação</h6>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="notifyTaskAssigned" checked>
+                                        <label class="form-check-label" for="notifyTaskAssigned">
+                                            Tarefas atribuídas
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="notifyTaskCompleted" checked>
+                                        <label class="form-check-label" for="notifyTaskCompleted">
+                                            Tarefas concluídas
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="notifyRiskAdded" checked>
+                                        <label class="form-check-label" for="notifyRiskAdded">
+                                            Riscos adicionados
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="notifyProjectUpdates" checked>
+                                        <label class="form-check-label" for="notifyProjectUpdates">
+                                            Atualizações de projetos
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="notifyDueDates" checked>
+                                        <label class="form-check-label" for="notifyDueDates">
+                                            Prazos próximos
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="notifySystemUpdates">
+                                        <label class="form-check-label" for="notifySystemUpdates">
+                                            Atualizações do sistema
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-end">
+                                <button type="button" class="btn btn-primary" id="saveNotificationSettings">
+                                    <i class="fas fa-save me-1"></i> Salvar Configurações
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Display Tab -->
+                    <div class="tab-pane fade" id="display">
+                        <h6 class="mb-4 border-bottom pb-2">
+                            <i class="fas fa-desktop me-2"></i> Configurações de Aparência
+                        </h6>
+                        
+                        <form id="displaySettings">
+                            <!-- Theme Selection -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Tema</label>
+                                <div class="row g-3">
+                                    {% for theme in themes %}
+                                    <div class="col-md-4">
+                                        <div class="card theme-card" data-theme="{{ theme }}">
+                                            <div class="card-body text-center">
+                                                <div class="theme-preview mb-3">
+                                                    <div class="theme-example theme-{{ theme }}">
+                                                        <div class="theme-header"></div>
+                                                        <div class="theme-content">
+                                                            <div class="theme-sidebar"></div>
+                                                            <div class="theme-main"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" name="theme" 
+                                                           id="theme{{ theme|title }}" value="{{ theme }}"
+                                                           {% if preference.theme == theme %}checked{% endif %}>
+                                                    <label class="form-check-label" for="theme{{ theme|title }}">
+                                                        {{ theme|title }}
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            
+                            <!-- Language -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold" for="language">Idioma</label>
+                                <select class="form-select" id="language" name="language">
+                                    {% for code, name in languages %}
+                                    <option value="{{ code }}" {% if preference.language == code %}selected{% endif %}>
+                                        {{ name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <!-- Timezone -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold" for="timezone">Fuso Horário</label>
+                                <select class="form-select" id="timezone" name="timezone">
+                                    {% for tz in timezones %}
+                                    <option value="{{ tz }}" {% if preference.timezone == tz %}selected{% endif %}>
+                                        {{ tz }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <!-- Dashboard Layout -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Layout do Dashboard</label>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="card layout-card" data-layout="grid">
+                                            <div class="card-body text-center">
+                                                <div class="layout-preview mb-3">
+                                                    <div class="layout-example layout-grid">
+                                                        <div class="layout-row">
+                                                            <div class="layout-col"></div>
+                                                            <div class="layout-col"></div>
+                                                        </div>
+                                                        <div class="layout-row">
+                                                            <div class="layout-col-wide"></div>
+                                                        </div>
+                                                        <div class="layout-row">
+                                                            <div class="layout-col"></div>
+                                                            <div class="layout-col"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" name="dashboard_layout" 
+                                                           id="layoutGrid" value="grid"
+                                                           {% if preference.dashboard_layout == 'grid' %}checked{% endif %}>
+                                                    <label class="form-check-label" for="layoutGrid">
+                                                        Grid
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card layout-card" data-layout="list">
+                                            <div class="card-body text-center">
+                                                <div class="layout-preview mb-3">
+                                                    <div class="layout-example layout-list">
+                                                        <div class="layout-item"></div>
+                                                        <div class="layout-item"></div>
+                                                        <div class="layout-item"></div>
+                                                        <div class="layout-item"></div>
+                                                    </div>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" name="dashboard_layout" 
+                                                           id="layoutList" value="list"
+                                                           {% if preference.dashboard_layout == 'list' %}checked{% endif %}>
+                                                    <label class="form-check-label" for="layoutList">
+                                                        Lista
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Default View -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold" for="default_view">Visualização Padrão</label>
+                                <select class="form-select" id="default_view" name="default_view">
+                                    <option value="dashboard" {% if preference.default_view == 'dashboard' %}selected{% endif %}>
+                                        Dashboard
+                                    </option>
+                                    <option value="projects" {% if preference.default_view == 'projects' %}selected{% endif %}>
+                                        Projetos
+                                    </option>
+                                    <option value="tasks" {% if preference.default_view == 'tasks' %}selected{% endif %}>
+                                        Tarefas
+                                    </option>
+                                    <option value="calendar" {% if preference.default_view == 'calendar' %}selected{% endif %}>
+                                        Calendário
+                                    </option>
+                                </select>
+                            </div>
+                            
+                            <div class="text-end">
+                                <button type="button" class="btn btn-primary" id="saveDisplaySettings">
+                                    <i class="fas fa-save me-1"></i> Salvar Configurações
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Security Tab -->
+                    <div class="tab-pane fade" id="security">
+                        <h6 class="mb-4 border-bottom pb-2">
+                            <i class="fas fa-shield-alt me-2"></i> Segurança
+                        </h6>
+                        
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">Alterar Senha</h6>
+                            <p class="text-muted mb-4">
+                                Para sua segurança, recomendamos alterar sua senha regularmente.
+                            </p>
+                            <a href="{{ url_for('auth.change_password') }}" class="btn btn-warning">
+                                <i class="fas fa-key me-1"></i> Alterar Senha
+                            </a>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">Sessões Ativas</h6>
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <div>
+                                            <div class="fw-bold">Sessão Atual</div>
+                                            <small class="text-muted">
+                                                {{ request.user_agent.browser }} • {{ request.user_agent.platform }}
+                                            </small>
+                                        </div>
+                                        <span class="badge bg-success">Ativa</span>
+                                    </div>
+                                    <small class="text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Última atividade: {{ now().strftime('%d/%m/%Y %H:%M') }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">Autenticação de Dois Fatores (2FA)</h6>
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                A autenticação de dois fatores adiciona uma camada extra de segurança à sua conta.
+                            </div>
+                            <button class="btn btn-outline-primary" disabled>
+                                <i class="fas fa-mobile-alt me-1"></i> Configurar 2FA (Em breve)
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Integrations Tab -->
+                    <div class="tab-pane fade" id="integrations">
+                        <h6 class="mb-4 border-bottom pb-2">
+                            <i class="fas fa-puzzle-piece me-2"></i> Integrações
+                        </h6>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <div class="bg-primary bg-opacity-10 p-2 rounded me-3">
+                                                <i class="fas fa-calendar text-primary fa-2x"></i>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-0">Google Calendar</h6>
+                                                <small class="text-muted">Sincronize com seu calendário</small>
+                                            </div>
+                                        </div>
+                                        <p class="text-muted small">
+                                            Sincronize tarefas e marcos com seu Google Calendar.
+                                        </p>
+                                        <button class="btn btn-outline-primary w-100" disabled>
+                                            Conectar (Em breve)
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <div class="bg-success bg-opacity-10 p-2 rounded me-3">
+                                                <i class="fab fa-slack text-success fa-2x"></i>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-0">Slack</h6>
+                                                <small class="text-muted">Notificações no Slack</small>
+                                            </div>
+                                        </div>
+                                        <p class="text-muted small">
+                                            Receba notificações de tarefas e projetos no Slack.
+                                        </p>
+                                        <button class="btn btn-outline-success w-100" disabled>
+                                            Conectar (Em breve)
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Export Tab -->
+                    <div class="tab-pane fade" id="export">
+                        <h6 class="mb-4 border-bottom pb-2">
+                            <i class="fas fa-download me-2"></i> Exportar Dados
+                        </h6>
+                        
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Esta ação exportará todos os seus dados pessoais. O processo pode levar alguns minutos.
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body text-center">
+                                        <div class="mb-4">
+                                            <i class="fas fa-file-excel text-success fa-4x"></i>
+                                        </div>
+                                        <h5>Exportar para Excel</h5>
+                                        <p class="text-muted small">
+                                            Exporte suas tarefas, projetos e atividades para Excel.
+                                        </p>
+                                        <button class="btn btn-success w-100" id="exportExcel">
+                                            <i class="fas fa-download me-1"></i> Exportar Excel
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body text-center">
+                                        <div class="mb-4">
+                                            <i class="fas fa-file-pdf text-danger fa-4x"></i>
+                                        </div>
+                                        <h5>Exportar para PDF</h5>
+                                        <p class="text-muted small">
+                                            Gere relatórios em PDF com seus dados.
+                                        </p>
+                                        <button class="btn btn-danger w-100" id="exportPDF">
+                                            <i class="fas fa-download me-1"></i> Exportar PDF
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">Exportar Dados Pessoais</h6>
+                            </div>
+                            <div class="card-body">
+                                <p class="text-muted">
+                                    Solicite uma cópia de todos os seus dados pessoais armazenados no sistema.
+                                </p>
+                                <button class="btn btn-outline-primary" id="requestData">
+                                    <i class="fas fa-database me-1"></i> Solicitar Meus Dados
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Save notification settings
+    $('#saveNotificationSettings').click(function() {
+        const settings = {
+            email_notifications: $('#emailNotifications').is(':checked'),
+            push_notifications: $('#pushNotifications').is(':checked'),
+            notify_task_assigned: $('#notifyTaskAssigned').is(':checked'),
+            notify_task_completed: $('#notifyTaskCompleted').is(':checked'),
+            notify_risk_added: $('#notifyRiskAdded').is(':checked'),
+            notify_project_updates: $('#notifyProjectUpdates').is(':checked'),
+            notify_due_dates: $('#notifyDueDates').is(':checked'),
+            notify_system_updates: $('#notifySystemUpdates').is(':checked')
+        };
+        
+        $.ajax({
+            url: '/api/settings/notifications',
+            method: 'POST',
+            data: settings,
+            success: function() {
+                toastr.success('Configurações de notificação salvas!');
+            }
+        });
+    });
+    
+    // Save display settings
+    $('#saveDisplaySettings').click(function() {
+        const settings = {
+            theme: $('input[name="theme"]:checked').val(),
+            language: $('#language').val(),
+            timezone: $('#timezone').val(),
+            dashboard_layout: $('input[name="dashboard_layout"]:checked').val(),
+            default_view: $('#default_view').val()
+        };
+        
+        $.ajax({
+            url: '/api/settings/display',
+            method: 'POST',
+            data: settings,
+            success: function() {
+                toastr.success('Configurações de aparência salvas!');
+                
+                // Apply theme immediately
+                if (settings.theme) {
+                    $('html').attr('data-bs-theme', settings.theme);
+                    localStorage.setItem('theme', settings.theme);
+                }
+            }
+        });
+    });
+    
+    // Theme card selection
+    $('.theme-card').click(function() {
+        const theme = $(this).data('theme');
+        $(`#theme${theme.charAt(0).toUpperCase() + theme.slice(1)}`).prop('checked', true);
+        $('.theme-card').removeClass('border-primary');
+        $(this).addClass('border-primary');
+    });
+    
+    // Layout card selection
+    $('.layout-card').click(function() {
+        const layout = $(this).data('layout');
+        $(`#layout${layout.charAt(0).toUpperCase() + layout.slice(1)}`).prop('checked', true);
+        $('.layout-card').removeClass('border-primary');
+        $(this).addClass('border-primary');
+    });
+    
+    // Export buttons
+    $('#exportExcel').click(function() {
+        window.location.href = '/api/export/excel';
+    });
+    
+    $('#exportPDF').click(function() {
+        window.location.href = '/api/export/pdf';
+    });
+    
+    $('#requestData').click(function() {
+        if (confirm('Solicitar seus dados pessoais? Você receberá um email com o link para download.')) {
+            $.ajax({
+                url: '/api/export/personal-data',
+                method: 'POST',
+                success: function() {
+                    toastr.success('Solicitação enviada! Verifique seu email em alguns minutos.');
+                }
+            });
+        }
+    });
+});
+</script>
+
+<style>
+.theme-card {
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.theme-card:hover {
+    transform: translateY(-2px);
+}
+
+.theme-example {
+    width: 100%;
+    height: 100px;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.theme-example.theme-light {
+    border: 1px solid #dee2e6;
+}
+
+.theme-example.theme-dark {
+    border: 1px solid #495057;
+}
+
+.theme-example.theme-blue {
+    border: 1px solid #0d6efd;
+}
+
+.theme-header {
+    height: 20px;
+    background-color: var(--bs-primary);
+}
+
+.theme-content {
+    display: flex;
+    height: 80px;
+}
+
+.theme-sidebar {
+    width: 30%;
+    background-color: var(--bs-light);
+    border-right: 1px solid var(--bs-border-color);
+}
+
+.theme-main {
+    flex: 1;
+    background-color: var(--bs-body-bg);
+}
+
+.layout-card {
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.layout-card:hover {
+    transform: translateY(-2px);
+}
+
+.layout-example {
+    width: 100%;
+    height: 100px;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    padding: 5px;
+}
+
+.layout-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.layout-grid .layout-row {
+    display: flex;
+    gap: 5px;
+    flex: 1;
+}
+
+.layout-grid .layout-col {
+    flex: 1;
+    background-color: #e9ecef;
+    border-radius: 2px;
+}
+
+.layout-grid .layout-col-wide {
+    flex: 1;
+    background-color: #dee2e6;
+    border-radius: 2px;
+}
+
+.layout-list .layout-item {
+    height: 20px;
+    background-color: #e9ecef;
+    margin-bottom: 5px;
+    border-radius: 2px;
+}
+
+.layout-list .layout-item:last-child {
+    margin-bottom: 0;
+}
+</style>
+{% endblock %}
+{% endblock %}

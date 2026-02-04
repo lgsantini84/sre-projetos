@@ -1,0 +1,12 @@
+{% extends "tasks/create.html" %}
+{% block title %}Editar Tarefa - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('tasks.list_tasks') }}">Tarefas</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('tasks.task_detail', task_id=task.id) }}">{{ task.name|truncate(30) }}</a></li>
+<li class="breadcrumb-item active">Editar</li>
+{% endblock %}
+
+{% block page_title %}Editar Tarefa{% endblock %}
+{% block page_description %}Modificar informações da tarefa {{ task.code }}{% endblock %}

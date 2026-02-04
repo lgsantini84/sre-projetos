@@ -1,0 +1,899 @@
+<!-- templates/admin/dashboard.html -->
+{% extends "base.html" %}
+
+{% block title %}Painel Administrativo - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+    {{ super() }}
+    <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+{% endblock %}
+
+{% block page_actions %}
+    <div class="btn-group" role="group">
+        <button type="button" class="btn btn-outline-danger dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="fas fa-cog me-1"></i> Ações Admin
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{{ url_for('admin.list_users') }}">
+                <i class="fas fa-users me-2"></i> Gerenciar Usuários
+            </a></li>
+            <li><a class="dropdown-item" href="{{ url_for('admin.system_settings') }}">
+                <i class="fas fa-sliders-h me-2"></i> Configurações
+            </a></li>
+            <li><a class="dropdown-item" href="{{ url_for('admin.backup') }}">
+                <i class="fas fa-database me-2"></i> Backup
+            </a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger" href="#">
+                <i class="fas fa-exclamation-triangle me-2"></i> Modo Manutenção
+            </a></li>
+        </ul>
+    </div>
+    <button class="btn btn-primary" onclick="refreshAdminDashboard()" title="Atualizar">
+        <i class="fas fa-sync-alt"></i>
+    </button>
+{% endblock %}
+
+{% block content %}
+<!-- System Overview -->
+<div class="row g-4">
+    <!-- System Health -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h6 class="text-muted mb-0">Saúde do Sistema</h6>
+                        <h2 class="mb-0 text-{{ 'success' if system_health.overall == 'healthy' else 'danger' }}">
+                            {{ system_health.overall|title }}
+                        </h2>
+                    </div>
+                    <div class="avatar-sm bg-{{ 'success' if system_health.overall == 'healthy' else 'danger' }} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                        <i class="fas fa-heartbeat text-{{ 'success' if system_health.overall == 'healthy' else 'danger' }} fa-lg"></i>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-1">
+                    {% for component, status in system_health.components.items() %}
+                    <span class="badge bg-{{ 'success' if status == 'healthy' else 'danger' }} bg-opacity-10 text-{{ 'success' if status == 'healthy' else 'danger' }}">
+                        {{ component|title }}
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Total Users -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h6 class="text-muted mb-0">Usuários</h6>
+                        <h2 class="mb-0">{{ stats.total_users }}</h2>
+                    </div>
+                    <div class="avatar-sm bg-info bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                        <i class="fas fa-users text-info fa-lg"></i>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <span class="badge bg-info bg-opacity-10 text-info me-2">
+                        {{ stats.active_users }} ativos
+                    </span>
+                    <small class="text-muted">{{ stats.total_users - stats.active_users }} inativos</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Total Projects -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h6 class="text-muted mb-0">Projetos</h6>
+                        <h2 class="mb-0">{{ stats.total_projects }}</h2>
+                    </div>
+                    <div class="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                        <i class="fas fa-project-diagram text-primary fa-lg"></i>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <span class="badge bg-primary bg-opacity-10 text-primary me-2">
+                        {{ stats.active_projects }} ativos
+                    </span>
+                    <small class="text-muted">{{ stats.total_projects - stats.active_projects }} outros</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- System Uptime -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h6 class="text-muted mb-0">Uptime</h6>
+                        <h2 class="mb-0">{{ stats.uptime }}</h2>
+                    </div>
+                    <div class="avatar-sm bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                        <i class="fas fa-server text-success fa-lg"></i>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <span class="badge bg-success bg-opacity-10 text-success me-2">
+                        {{ stats.storage_used }} MB usado
+                    </span>
+                    <small class="text-muted">Estável</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-2">
+    <!-- Left Column -->
+    <div class="col-xl-8">
+        <!-- System Metrics -->
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-line me-2"></i>Métricas do Sistema
+                </h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="loadSystemMetrics()">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="metric-card p-3 border rounded">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 text-muted">Uso de CPU</h6>
+                                <span class="badge bg-primary">{{ system_metrics.cpu_percent }}%</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-primary" 
+                                     role="progressbar" 
+                                     style="width: {{ system_metrics.cpu_percent }}%"
+                                     aria-valuenow="{{ system_metrics.cpu_percent }}" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="100"></div>
+                            </div>
+                            <small class="text-muted d-block mt-1">Processador</small>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="metric-card p-3 border rounded">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 text-muted">Uso de Memória</h6>
+                                <span class="badge bg-info">{{ system_metrics.memory_percent }}%</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-info" 
+                                     role="progressbar" 
+                                     style="width: {{ system_metrics.memory_percent }}%"
+                                     aria-valuenow="{{ system_metrics.memory_percent }}" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="100"></div>
+                            </div>
+                            <small class="text-muted d-block mt-1">{{ system_metrics.memory_used }} GB / {{ system_metrics.memory_total }} GB</small>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="metric-card p-3 border rounded">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 text-muted">Uso de Disco</h6>
+                                <span class="badge bg-success">{{ system_metrics.disk_percent }}%</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-success" 
+                                     role="progressbar" 
+                                     style="width: {{ system_metrics.disk_percent }}%"
+                                     aria-valuenow="{{ system_metrics.disk_percent }}" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="100"></div>
+                            </div>
+                            <small class="text-muted d-block mt-1">{{ system_metrics.disk_used }} GB / {{ system_metrics.disk_total }} GB</small>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="metric-card p-3 border rounded">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 text-muted">Latência do Banco</h6>
+                                <span class="badge bg-warning">{{ system_metrics.db_latency }}ms</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-warning" 
+                                     role="progressbar" 
+                                     style="width: {{ [system_metrics.db_latency / 2, 100]|min }}%"
+                                     aria-valuenow="{{ system_metrics.db_latency }}" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="200"></div>
+                            </div>
+                            <small class="text-muted d-block mt-1">Tempo de resposta</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- System Chart -->
+                <div class="mt-4">
+                    <div class="chart-container" style="height: 250px;">
+                        <canvas id="systemMetricsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Activity Log -->
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-history me-2"></i>Log de Atividade
+                </h5>
+                <a href="{{ url_for('admin.view_logs') }}" class="btn btn-sm btn-outline-primary">
+                    Ver logs completos
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Usuário</th>
+                                <th>Ação</th>
+                                <th>IP</th>
+                                <th>Data/Hora</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in activity_log %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="flex-shrink-0">
+                                            <div class="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                <i class="fas fa-user text-primary"></i>
+                                            </div>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <h6 class="mb-0">{{ log.username }}</h6>
+                                            <small class="text-muted">{{ log.user.role|title if log.user else 'N/A' }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 
+                                        'success' if log.action in ['login', 'create'] else
+                                        'warning' if log.action in ['update', 'modify'] else
+                                        'danger' if log.action in ['delete', 'logout'] else
+                                        'info'
+                                    }}">
+                                        {{ log.action|title }}
+                                    </span>
+                                    {% if log.table_name %}
+                                    <br><small class="text-muted">{{ log.table_name }}</small>
+                                    {% endif %}
+                                </td>
+                                <td><small>{{ log.ip_address }}</small></td>
+                                <td>
+                                    <small>{{ log.created_at|format_datetime }}</small>
+                                    <br><small class="text-muted">{{ log.created_at|time_ago }}</small>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4">
+                                    <i class="fas fa-history fa-2x text-muted mb-2"></i>
+                                    <p class="text-muted mb-0">Nenhuma atividade registrada</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Right Column -->
+    <div class="col-xl-4">
+        <!-- Quick Actions -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent border-0">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bolt me-2"></i>Ações Rápidas
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <button class="btn btn-outline-primary w-100 h-100 p-3 d-flex flex-column align-items-center justify-content-center"
+                                onclick="quickAction('manage_users')">
+                            <i class="fas fa-users fa-2x mb-2"></i>
+                            <span>Usuários</span>
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-outline-success w-100 h-100 p-3 d-flex flex-column align-items-center justify-content-center"
+                                onclick="quickAction('backup')">
+                            <i class="fas fa-database fa-2x mb-2"></i>
+                            <span>Backup</span>
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-outline-info w-100 h-100 p-3 d-flex flex-column align-items-center justify-content-center"
+                                onclick="quickAction('settings')">
+                            <i class="fas fa-cogs fa-2x mb-2"></i>
+                            <span>Configurações</span>
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-outline-warning w-100 h-100 p-3 d-flex flex-column align-items-center justify-content-center"
+                                onclick="quickAction('logs')">
+                            <i class="fas fa-file-alt fa-2x mb-2"></i>
+                            <span>Logs</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- System Information -->
+                <div class="mt-4 pt-3 border-top">
+                    <h6 class="mb-3">Informações do Sistema</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Versão da Aplicação:</span>
+                            <span class="fw-medium">{{ app_version }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Ambiente:</span>
+                            <span class="badge bg-{{ 'success' if config.ENV == 'production' else 'warning' }}">
+                                {{ config.ENV|title }}
+                            </span>
+                        </li>
+                        <li class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Banco de Dados:</span>
+                            <span>{{ config.SQLALCHEMY_DATABASE_URI.split('://')[0]|upper }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Tempo de Serviço:</span>
+                            <span>{{ stats.uptime }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Armazenamento:</span>
+                            <span>{{ stats.storage_used }} MB</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Users -->
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-user-plus me-2"></i>Usuários Recentes
+                </h5>
+                <a href="{{ url_for('admin.list_users') }}" class="btn btn-sm btn-outline-primary">
+                    Ver todos
+                </a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_users %}
+                <div class="list-group list-group-flush">
+                    {% for user in recent_users %}
+                    <div class="list-group-item list-group-item-action border-0 py-3">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <div class="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
+                                    {% if user.avatar %}
+                                    <img src="{{ url_for('static', filename='uploads/avatars/' + user.avatar) }}" 
+                                         alt="{{ user.username }}" 
+                                         class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
+                                    {% else %}
+                                    <i class="fas fa-user text-primary"></i>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0">{{ user.full_name or user.username }}</h6>
+                                    <span class="badge bg-{{ 
+                                        'success' if user.is_active else 'danger'
+                                    }}">
+                                        {{ 'Ativo' if user.is_active else 'Inativo' }}
+                                    </span>
+                                </div>
+                                <small class="text-muted">@{{ user.username }}</small>
+                                <div class="d-flex justify-content-between align-items-center mt-1">
+                                    <small class="text-muted">{{ user.role|replace('_', ' ')|title }}</small>
+                                    <small class="text-muted">{{ user.created_at|time_ago }}</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-users fa-2x text-muted mb-2"></i>
+                    <p class="text-muted mb-0">Nenhum usuário recente</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- System Notifications -->
+        <div class="card border-0 shadow-sm mt-4 border-warning">
+            <div class="card-header bg-transparent border-warning">
+                <h5 class="card-title mb-0 text-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Notificações do Sistema
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% if system_notifications %}
+                        {% for notification in system_notifications %}
+                        <div class="list-group-item list-group-item-action border-0 py-3 border-bottom">
+                            <div class="d-flex align-items-start">
+                                <div class="flex-shrink-0">
+                                    <div class="avatar-sm bg-warning bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-2">
+                                        <i class="fas fa-exclamation text-warning"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ notification.title }}</h6>
+                                    <p class="mb-1 small">{{ notification.message }}</p>
+                                    <small class="text-muted">{{ notification.created_at|time_ago }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                            <p class="text-muted mb-0">Sistema operando normalmente</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Health Details -->
+<div class="row g-4 mt-2">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent border-0">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-stethoscope me-2"></i>Verificação de Saúde do Sistema
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for component, details in system_health.details.items() %}
+                    <div class="col-md-4 mb-3">
+                        <div class="card border h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0">{{ component|title }}</h6>
+                                    <span class="badge bg-{{ 
+                                        'success' if details.status == 'healthy' else
+                                        'danger' if details.status == 'unhealthy' else
+                                        'warning'
+                                    }}">
+                                        {{ details.status|title }}
+                                    </span>
+                                </div>
+                                {% if details.message %}
+                                <p class="small text-muted mb-0">{{ details.message }}</p>
+                                {% endif %}
+                                {% if details.latency %}
+                                <small class="text-muted">Latência: {{ details.latency }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+$(document).ready(function() {
+    // Initialize system metrics chart
+    initializeSystemMetricsChart();
+    
+    // Load system metrics
+    loadSystemMetrics();
+    
+    // Auto-refresh every 2 minutes
+    setInterval(() => {
+        loadSystemMetrics();
+    }, 120000);
+});
+
+function initializeSystemMetricsChart() {
+    const ctx = document.getElementById('systemMetricsChart');
+    if (!ctx) return;
+    
+    // Sample data - in production, fetch from API
+    const hours = ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'];
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: hours,
+            datasets: [
+                {
+                    label: 'CPU %',
+                    data: [15, 25, 40, 35, 30, 20],
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                    tension: 0.3,
+                    fill: true
+                },
+                {
+                    label: 'Memória %',
+                    data: [30, 35, 45, 50, 40, 35],
+                    borderColor: '#198754',
+                    backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                    tension: 0.3,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + context.raw + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function loadSystemMetrics() {
+    // Show loading state
+    $('.metric-card').addClass('loading');
+    
+    // Fetch system metrics from API
+    $.ajax({
+        url: '/api/system-health',
+        method: 'GET',
+        success: function(data) {
+            if (data.checks) {
+                // Update CPU
+                const cpuPercent = data.checks.resources?.cpu_percent || 0;
+                $('.metric-card:has(.fa-microchip) .progress-bar').css('width', cpuPercent + '%');
+                $('.metric-card:has(.fa-microchip) .badge').text(cpuPercent + '%');
+                
+                // Update Memory
+                const memoryPercent = data.checks.resources?.memory_percent || 0;
+                $('.metric-card:has(.fa-memory) .progress-bar').css('width', memoryPercent + '%');
+                $('.metric-card:has(.fa-memory) .badge').text(memoryPercent + '%');
+            }
+            
+            // Update database latency
+            $.ajax({
+                url: '/api/system-stats',
+                method: 'GET',
+                success: function(stats) {
+                    if (stats.performance_stats?.db_latency) {
+                        const latency = Math.round(stats.performance_stats.db_latency);
+                        $('.metric-card:has(.fa-database) .progress-bar').css('width', Math.min(latency / 2, 100) + '%');
+                        $('.metric-card:has(.fa-database) .badge').text(latency + 'ms');
+                    }
+                }
+            });
+            
+            // Remove loading state
+            setTimeout(() => {
+                $('.metric-card').removeClass('loading');
+            }, 500);
+        },
+        error: function() {
+            $('.metric-card').removeClass('loading');
+            showToast('Erro ao carregar métricas', 'danger');
+        }
+    });
+}
+
+function refreshAdminDashboard() {
+    // Add loading state to all cards
+    $('.card').addClass('loading');
+    
+    // Refresh system health
+    $.ajax({
+        url: '/api/system-health',
+        method: 'GET',
+        success: function(data) {
+            // Update health status
+            if (data.status) {
+                const healthElement = $('.card:has(.fa-heartbeat) h2');
+                const iconElement = $('.card:has(.fa-heartbeat) .avatar-sm');
+                
+                healthElement.removeClass('text-success text-danger').addClass('text-' + (data.status === 'healthy' ? 'success' : 'danger'));
+                healthElement.text(data.status.charAt(0).toUpperCase() + data.status.slice(1));
+                
+                iconElement.removeClass('bg-success bg-danger bg-opacity-10').addClass('bg-' + (data.status === 'healthy' ? 'success' : 'danger') + ' bg-opacity-10');
+                iconElement.find('i').removeClass('text-success text-danger').addClass('text-' + (data.status === 'healthy' ? 'success' : 'danger'));
+            }
+        }
+    });
+    
+    // Refresh system stats
+    $.ajax({
+        url: '/api/system-stats',
+        method: 'GET',
+        success: function(data) {
+            if (data.success) {
+                // Update storage used
+                if (data.storage_stats?.disk_used) {
+                    const storageUsed = Math.round(data.storage_stats.disk_used);
+                    $('.badge:contains("MB usado")').text(storageUsed + ' MB usado');
+                }
+                
+                // Show success message
+                showToast('Dashboard atualizado com sucesso', 'success');
+            }
+        }
+    });
+    
+    // Remove loading state
+    setTimeout(() => {
+        $('.card').removeClass('loading');
+    }, 1000);
+}
+
+function quickAction(action) {
+    switch(action) {
+        case 'manage_users':
+            window.location.href = "{{ url_for('admin.list_users') }}";
+            break;
+        case 'backup':
+            window.location.href = "{{ url_for('admin.backup') }}";
+            break;
+        case 'settings':
+            window.location.href = "{{ url_for('admin.system_settings') }}";
+            break;
+        case 'logs':
+            window.location.href = "{{ url_for('admin.view_logs') }}";
+            break;
+    }
+}
+
+function showToast(message, type = 'info') {
+    // Create toast element
+    const toastId = 'toast-' + Date.now();
+    const toastHtml = `
+        <div id="${toastId}" class="toast align-items-center text-white bg-${type} border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'} me-2"></i>
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    `;
+    
+    // Add to toast container
+    if (!$('#toastContainer').length) {
+        $('body').append('<div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3"></div>');
+    }
+    
+    $('#toastContainer').append(toastHtml);
+    
+    // Show toast
+    const toastElement = $(`#${toastId}`);
+    const toast = new bootstrap.Toast(toastElement, {
+        autohide: true,
+        delay: 3000
+    });
+    toast.show();
+    
+    // Remove toast after hidden
+    toastElement.on('hidden.bs.toast', function () {
+        $(this).remove();
+    });
+}
+
+// Toggle maintenance mode
+function toggleMaintenanceMode() {
+    if (confirm('ATENÇÃO: Isso colocará o sistema em modo de manutenção.\n\nTodos os usuários serão desconectados e o sistema ficará indisponível.\n\nDeseja continuar?')) {
+        $.ajax({
+            url: '/admin/maintenance/toggle',
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCSRFToken() },
+            success: function(response) {
+                if (response.success) {
+                    showToast('Modo manutenção ' + (response.enabled ? 'ativado' : 'desativado'), 'warning');
+                    
+                    if (response.enabled) {
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 2000);
+                    }
+                }
+            },
+            error: function() {
+                showToast('Erro ao alterar modo manutenção', 'danger');
+            }
+        });
+    }
+}
+</script>
+
+<style>
+/* Admin-specific styles */
+.metric-card {
+    transition: all 0.3s ease;
+    background-color: var(--card-bg, #fff);
+}
+
+.metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+.metric-card.loading {
+    opacity: 0.7;
+    position: relative;
+}
+
+.metric-card.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 20px;
+    height: 20px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #0d6efd;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* System health colors */
+.bg-healthy { background-color: #198754 !important; }
+.bg-unhealthy { background-color: #dc3545 !important; }
+.bg-degraded { background-color: #ffc107 !important; }
+
+.text-healthy { color: #198754 !important; }
+.text-unhealthy { color: #dc3545 !important; }
+.text-degraded { color: #ffc107 !important; }
+
+/* Quick action buttons */
+.btn-quick-action {
+    height: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed #dee2e6;
+    transition: all 0.3s ease;
+}
+
+.btn-quick-action:hover {
+    border-color: #0d6efd;
+    background-color: rgba(13, 110, 253, 0.05);
+    transform: translateY(-2px);
+}
+
+/* System info list */
+.list-unstyled li {
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+
+[data-bs-theme="dark"] .list-unstyled li {
+    border-bottom-color: rgba(255,255,255,0.05);
+}
+
+.list-unstyled li:last-child {
+    border-bottom: none;
+}
+
+/* Card loading animation */
+.card.loading {
+    opacity: 0.7;
+    pointer-events: none;
+    position: relative;
+}
+
+.card.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 40px;
+    height: 40px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #0d6efd;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+/* Table improvements */
+.table th {
+    font-weight: 600;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #6c757d;
+    border-bottom-width: 2px;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+/* Badge improvements */
+.badge {
+    font-weight: 500;
+    letter-spacing: 0.3px;
+}
+
+/* Progress bar in tables */
+.table .progress {
+    width: 100px;
+    margin: 0 auto;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .btn-quick-action {
+        height: 80px;
+    }
+    
+    .btn-quick-action i {
+        font-size: 1.5rem !important;
+    }
+    
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+}
+</style>
+{% endblock %}

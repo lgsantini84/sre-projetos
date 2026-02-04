@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Relatório de Recursos - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('reports.list_reports') }}">Relatórios</a></li>
+<li class="breadcrumb-item active">Recursos</li>
+{% endblock %}
+
+{% block page_title %}Relatório de Recursos{% endblock %}
+{% block page_description %}Análise de alocação e utilização de recursos humanos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-users fa-3x text-primary mb-3"></i>
+                <h2>{{ stats.total_resources }}</h2>
+                <p class="text-muted">Total de Recursos</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-user-check fa-3x text-success mb-3"></i>
+                <h2>{{ stats.allocated }}</h2>
+                <p class="text-muted">Alocados</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-user-clock fa-3x text-warning mb-3"></i>
+                <h2>{{ stats.overallocated }}</h2>
+                <p class="text-muted">Superalocados</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-percentage fa-3x text-info mb-3"></i>
+                <h2>{{ stats.utilization }}%</h2>
+                <p class="text-muted">Taxa de Utilização</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Resource Allocation -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-chart-gantt me-2"></i>Alocação de Recursos</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Recurso</th>
+                                <th>Função</th>
+                                <th>Projetos</th>
+                                <th>Tarefas</th>
+                                <th>Alocação</th>
+                                <th>Disponibilidade</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for resource in resources %}
+                            <tr>
+                                <td><strong>{{ resource.name }}</strong></td>
+                                <td>{{ resource.role }}</td>
+                                <td>{{ resource.projects_count }}</td>
+                                <td>{{ resource.tasks_count }}</td>
+                                <td>
+                                    <div class="progress" style="height: 25px;">
+                                        <div class="progress-bar bg-{{ resource.allocation > 100 and 'danger' or (resource.allocation > 80 and 'warning' or 'success') }}"
+                                             style="width: {{ resource.allocation if resource.allocation <= 100 else 100 }}%;">
+                                            {{ resource.allocation }}%
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ 100 - resource.allocation if resource.allocation < 100 else 0 }}%</td>
+                                <td>
+                                    <span class="badge bg-{{ resource.allocation > 100 and 'danger' or (resource.allocation > 80 and 'warning' or 'success') }}">
+                                        {{ resource.allocation > 100 and 'Superalocado' or (resource.allocation > 80 and 'Alto' or 'Normal') }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Tendência de Alocação</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="allocationTrendChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Distribuição por Função</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="roleDistributionChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+new Chart(document.getElementById('allocationTrendChart'), {
+    type: 'line',
+    data: {
+        labels: {{ chart_data.months|tojson }},
+        datasets: [{
+            label: 'Alocação Média (%)',
+            data: {{ chart_data.allocation_trend|tojson }},
+            borderColor: '#007bff',
+            tension: 0.4
+        }]
+    }
+});
+
+new Chart(document.getElementById('roleDistributionChart'), {
+    type: 'pie',
+    data: {
+        labels: {{ chart_data.roles|tojson }},
+        datasets: [{
+            data: {{ chart_data.role_counts|tojson }},
+            backgroundColor: ['#007bff', '#28a745', '#ffc107', '#dc3545', '#17a2b8']
+        }]
+    }
+});
+</script>
+{% endblock %}

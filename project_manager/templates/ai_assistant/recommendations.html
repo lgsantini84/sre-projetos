@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}Recomendações de IA - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('ai_assistant.index') }}">Assistente IA</a></li>
+<li class="breadcrumb-item active">Recomendações</li>
+{% endblock %}
+
+{% block page_title %}Recomendações de IA{% endblock %}
+{% block page_description %}Insights e sugestões baseadas em análise inteligente dos seus projetos{% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-primary" onclick="refreshRecommendations()">
+    <i class="fas fa-sync-alt me-2"></i>Atualizar
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- Recommendation Categories -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="btn-group" role="group">
+            <input type="radio" class="btn-check" name="category" id="all" value="all" checked>
+            <label class="btn btn-outline-primary" for="all">Todas</label>
+
+            <input type="radio" class="btn-check" name="category" id="performance" value="performance">
+            <label class="btn btn-outline-primary" for="performance">Performance</label>
+
+            <input type="radio" class="btn-check" name="category" id="resources" value="resources">
+            <label class="btn btn-outline-primary" for="resources">Recursos</label>
+
+            <input type="radio" class="btn-check" name="category" id="timeline" value="timeline">
+            <label class="btn btn-outline-primary" for="timeline">Cronograma</label>
+
+            <input type="radio" class="btn-check" name="category" id="budget" value="budget">
+            <label class="btn btn-outline-primary" for="budget">Orçamento</label>
+
+            <input type="radio" class="btn-check" name="category" id="risks" value="risks">
+            <label class="btn btn-outline-primary" for="risks">Riscos</label>
+        </div>
+    </div>
+</div>
+
+<!-- Recommendations List -->
+<div class="row">
+    {% for rec in recommendations %}
+    <div class="col-md-12 mb-4 recommendation-item" data-category="{{ rec.category }}">
+        <div class="card border-left-{{ rec.priority_color }}">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-1 text-center">
+                        <i class="fas fa-{{ rec.icon }} fa-3x text-{{ rec.priority_color }}"></i>
+                    </div>
+                    <div class="col-md-9">
+                        <h5 class="card-title">{{ rec.title }}</h5>
+                        <p class="card-text text-muted">{{ rec.description }}</p>
+
+                        <div class="mt-3">
+                            <h6>Ações Recomendadas:</h6>
+                            <ul>
+                                {% for action in rec.actions %}
+                                <li>{{ action }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+
+                        <div class="mt-3">
+                            <span class="badge bg-{{ rec.priority_color }} me-2">{{ rec.priority|upper }}</span>
+                            <span class="badge bg-secondary me-2">{{ rec.category|title }}</span>
+                            <small class="text-muted">
+                                <i class="fas fa-chart-line me-1"></i>Impacto esperado: {{ rec.impact }}%
+                            </small>
+                        </div>
+                    </div>
+                    <div class="col-md-2 text-end">
+                        <div class="mb-2">
+                            <small class="text-muted d-block">Confiança</small>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-success" style="width: {{ rec.confidence }}%"></div>
+                            </div>
+                            <small>{{ rec.confidence }}%</small>
+                        </div>
+                        <button class="btn btn-sm btn-success w-100 mb-2" onclick="acceptRecommendation({{ rec.id }})">
+                            <i class="fas fa-check me-1"></i>Aceitar
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger w-100" onclick="dismissRecommendation({{ rec.id }})">
+                            <i class="fas fa-times me-1"></i>Dispensar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Empty State -->
+<div id="emptyState" class="text-center py-5" style="display: none;">
+    <i class="fas fa-robot fa-5x text-muted mb-3"></i>
+    <h4>Nenhuma recomendação encontrada</h4>
+    <p class="text-muted">Tente selecionar outra categoria ou atualize as recomendações.</p>
+</div>
+
+<style>
+.border-left-primary { border-left: 4px solid #007bff; }
+.border-left-success { border-left: 4px solid #28a745; }
+.border-left-warning { border-left: 4px solid #ffc107; }
+.border-left-danger { border-left: 4px solid #dc3545; }
+.border-left-info { border-left: 4px solid #17a2b8; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Filter recommendations
+document.querySelectorAll('[name="category"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        filterRecommendations(this.value);
+    });
+});
+
+function filterRecommendations(category) {
+    const items = document.querySelectorAll('.recommendation-item');
+    let visibleCount = 0;
+
+    items.forEach(item => {
+        if (category === 'all' || item.getAttribute('data-category') === category) {
+            item.style.display = '';
+            visibleCount++;
+        } else {
+            item.style.display = 'none';
+        }
+    });
+
+    document.getElementById('emptyState').style.display = visibleCount === 0 ? 'block' : 'none';
+}
+
+function acceptRecommendation(id) {
+    if (confirm('Deseja aceitar esta recomendação?')) {
+        fetch(`/api/ai/recommendations/${id}/accept`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+}
+
+function dismissRecommendation(id) {
+    if (confirm('Deseja dispensar esta recomendação?')) {
+        fetch(`/api/ai/recommendations/${id}/dismiss`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+}
+
+function refreshRecommendations() {
+    showLoading('Gerando novas recomendações...');
+    fetch('/api/ai/recommendations/refresh', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken()
+        }
+    })
+    .then(r => r.json())
+    .then(data => {
+        hideLoading();
+        location.reload();
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+{% block title %}Gerenciar Usuários - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item active">Usuários</li>
+{% endblock %}
+
+{% block page_title %}Gerenciar Usuários{% endblock %}
+{% block page_description %}Administração de usuários do sistema{% endblock %}
+
+{% block page_actions %}
+{% if current_user.is_admin %}
+<a href="{{ url_for('auth.register') }}" class="btn btn-primary">
+    <i class="fas fa-user-plus me-2"></i>Novo Usuário
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <!-- Statistics Cards -->
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-primary">
+            <div class="card-body text-center">
+                <i class="fas fa-users fa-2x text-primary mb-2"></i>
+                <h3 class="mb-0">{{ stats.total_users }}</h3>
+                <p class="text-muted mb-0 small">Total de Usuários</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-success">
+            <div class="card-body text-center">
+                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                <h3 class="mb-0">{{ stats.active_users }}</h3>
+                <p class="text-muted mb-0 small">Usuários Ativos</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-warning">
+            <div class="card-body text-center">
+                <i class="fas fa-user-shield fa-2x text-warning mb-2"></i>
+                <h3 class="mb-0">{{ stats.admin_users }}</h3>
+                <p class="text-muted mb-0 small">Administradores</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-info">
+            <div class="card-body text-center">
+                <i class="fas fa-user-clock fa-2x text-info mb-2"></i>
+                <h3 class="mb-0">{{ stats.online_users }}</h3>
+                <p class="text-muted mb-0 small">Online Agora</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users me-2"></i>Lista de Usuários
+                        <span class="badge bg-primary ms-2">{{ users|length }}</span>
+                    </h5>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-secondary" data-view="grid">
+                            <i class="fas fa-th"></i>
+                        </button>
+                        <button class="btn btn-outline-secondary active" data-view="list">
+                            <i class="fas fa-list"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <!-- Filters -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <select class="form-select form-select-sm" id="filterRole">
+                            <option value="">Todas as Funções</option>
+                            <option value="admin">Administrador</option>
+                            <option value="project_manager">Gerente de Projetos</option>
+                            <option value="team_member">Membro da Equipe</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select form-select-sm" id="filterStatus">
+                            <option value="">Todos os Status</option>
+                            <option value="active">Ativo</option>
+                            <option value="inactive">Inativo</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" class="form-control form-control-sm" id="searchUser" placeholder="Buscar por nome ou email...">
+                    </div>
+                </div>
+
+                <!-- List View -->
+                <div id="listView">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="usersTable">
+                            <thead>
+                                <tr>
+                                    <th>Usuário</th>
+                                    <th>Email</th>
+                                    <th>Função</th>
+                                    <th>Status</th>
+                                    <th>Projetos</th>
+                                    <th>Tarefas</th>
+                                    <th>Último Acesso</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in users %}
+                                <tr data-role="{{ user.role }}" data-status="{{ 'active' if user.is_active else 'inactive' }}">
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center me-3">
+                                                {% if user.avatar %}
+                                                <img src="{{ url_for('static', filename='uploads/avatars/' + user.avatar) }}"
+                                                     alt="{{ user.username }}"
+                                                     class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                                                {% else %}
+                                                <i class="fas fa-user text-primary"></i>
+                                                {% endif %}
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold">{{ user.full_name or user.username }}</div>
+                                                <small class="text-muted">@{{ user.username }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <small>{{ user.email }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'danger' if user.is_admin else 'warning' if user.is_project_manager else 'secondary' }}">
+                                            {{ user.role|replace('_', ' ')|title }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if user.is_active else 'secondary' }}">
+                                            {{ 'Ativo' if user.is_active else 'Inativo' }}
+                                        </span>
+                                        {% if user.is_online %}
+                                        <i class="fas fa-circle text-success small" title="Online"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">{{ user.project_count }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-primary">{{ user.task_count }}</span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ user.last_login|time_ago if user.last_login else 'Nunca' }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{{ url_for('auth.user_profile', user_id=user.id) }}" class="btn btn-outline-primary" title="Ver Perfil">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            {% if current_user.is_admin %}
+                                            <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="btn btn-outline-warning" title="Editar">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            {% if user.id != current_user.id %}
+                                            <button class="btn btn-outline-danger delete-user" data-user-id="{{ user.id }}" title="Desativar">
+                                                <i class="fas fa-user-slash"></i>
+                                            </button>
+                                            {% endif %}
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Grid View -->
+                <div id="gridView" class="d-none">
+                    <div class="row">
+                        {% for user in users %}
+                        <div class="col-md-4 col-lg-3 mb-4" data-role="{{ user.role }}" data-status="{{ 'active' if user.is_active else 'inactive' }}">
+                            <div class="card h-100 shadow-sm user-card">
+                                <div class="card-body text-center">
+                                    <div class="position-relative d-inline-block mb-3">
+                                        <div class="avatar-lg rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center mx-auto">
+                                            {% if user.avatar %}
+                                            <img src="{{ url_for('static', filename='uploads/avatars/' + user.avatar) }}"
+                                                 alt="{{ user.username }}"
+                                                 class="rounded-circle" style="width: 80px; height: 80px; object-fit: cover;">
+                                            {% else %}
+                                            <i class="fas fa-user fa-2x text-primary"></i>
+                                            {% endif %}
+                                        </div>
+                                        {% if user.is_online %}
+                                        <span class="position-absolute bottom-0 end-0 p-2 bg-success border border-light rounded-circle">
+                                            <span class="visually-hidden">Online</span>
+                                        </span>
+                                        {% endif %}
+                                    </div>
+
+                                    <h6 class="fw-bold mb-1">{{ user.full_name or user.username }}</h6>
+                                    <p class="text-muted small mb-2">@{{ user.username }}</p>
+
+                                    <div class="d-flex justify-content-center gap-2 mb-3">
+                                        <span class="badge bg-{{ 'danger' if user.is_admin else 'warning' if user.is_project_manager else 'secondary' }}">
+                                            {{ user.role|replace('_', ' ')|title }}
+                                        </span>
+                                        <span class="badge bg-{{ 'success' if user.is_active else 'secondary' }}">
+                                            {{ 'Ativo' if user.is_active else 'Inativo' }}
+                                        </span>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <small class="text-muted">
+                                            <i class="fas fa-project-diagram me-1"></i>{{ user.project_count }} projetos
+                                            <span class="mx-2">•</span>
+                                            <i class="fas fa-tasks me-1"></i>{{ user.task_count }} tarefas
+                                        </small>
+                                    </div>
+
+                                    <div class="d-grid gap-2">
+                                        <a href="{{ url_for('auth.user_profile', user_id=user.id) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye me-1"></i>Ver Perfil
+                                        </a>
+                                        {% if current_user.is_admin and user.id != current_user.id %}
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="btn btn-outline-warning">
+                                                <i class="fas fa-edit me-1"></i>Editar
+                                            </a>
+                                            <button class="btn btn-outline-danger delete-user" data-user-id="{{ user.id }}">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // View toggle
+    $('[data-view]').click(function() {
+        const view = $(this).data('view');
+        $('[data-view]').removeClass('active');
+        $(this).addClass('active');
+
+        if (view === 'grid') {
+            $('#listView').addClass('d-none');
+            $('#gridView').removeClass('d-none');
+        } else {
+            $('#listView').removeClass('d-none');
+            $('#gridView').addClass('d-none');
+        }
+    });
+
+    // Filters
+    function filterUsers() {
+        const role = $('#filterRole').val();
+        const status = $('#filterStatus').val();
+        const search = $('#searchUser').val().toLowerCase();
+
+        $('#usersTable tbody tr, #gridView .col-md-4').each(function() {
+            const row = $(this);
+            let show = true;
+
+            if (role && row.data('role') !== role) show = false;
+            if (status && row.data('status') !== status) show = false;
+            if (search && !row.text().toLowerCase().includes(search)) show = false;
+
+            row.toggle(show);
+        });
+    }
+
+    $('#filterRole, #filterStatus').change(filterUsers);
+    $('#searchUser').on('input', filterUsers);
+
+    // Delete user
+    $('.delete-user').click(function() {
+        const userId = $(this).data('user-id');
+
+        if (confirm('Tem certeza que deseja desativar este usuário?')) {
+            $.ajax({
+                url: `/api/users/${userId}/deactivate`,
+                method: 'POST',
+                success: function() {
+                    toastr.success('Usuário desativado com sucesso!');
+                    location.reload();
+                },
+                error: function() {
+                    toastr.error('Erro ao desativar usuário.');
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

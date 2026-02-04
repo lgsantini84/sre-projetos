@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+
+{% block title %}Relatório Personalizado - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('reports.list_reports') }}">Relatórios</a></li>
+<li class="breadcrumb-item active">Personalizado</li>
+{% endblock %}
+
+{% block page_title %}Criar Relatório Personalizado{% endblock %}
+{% block page_description %}Configure e gere relatórios customizados com os dados que você precisa{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-sliders-h me-2"></i>Configuração do Relatório</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('reports.generate_custom') }}" id="customReportForm">
+                    <!-- Report Details -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="reportName" class="form-label">Nome do Relatório *</label>
+                            <input type="text" class="form-control" id="reportName" name="name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="reportType" class="form-label">Tipo de Relatório *</label>
+                            <select class="form-select" id="reportType" name="type" required>
+                                <option value="projects">Projetos</option>
+                                <option value="tasks">Tarefas</option>
+                                <option value="resources">Recursos</option>
+                                <option value="financial">Financeiro</option>
+                                <option value="time">Tempo</option>
+                                <option value="performance">Performance</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Date Range -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <h6 class="border-bottom pb-2"><i class="fas fa-calendar me-2"></i>Período</h6>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="dateFrom" class="form-label">Data Inicial</label>
+                            <input type="date" class="form-control" id="dateFrom" name="date_from">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="dateTo" class="form-label">Data Final</label>
+                            <input type="date" class="form-control" id="dateTo" name="date_to">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="datePreset" class="form-label">Período Predefinido</label>
+                            <select class="form-select" id="datePreset" name="date_preset">
+                                <option value="">Personalizado</option>
+                                <option value="this_week">Esta Semana</option>
+                                <option value="last_week">Semana Passada</option>
+                                <option value="this_month">Este Mês</option>
+                                <option value="last_month">Mês Passado</option>
+                                <option value="this_quarter">Este Trimestre</option>
+                                <option value="this_year">Este Ano</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <h6 class="border-bottom pb-2"><i class="fas fa-filter me-2"></i>Filtros</h6>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="projectFilter" class="form-label">Projetos</label>
+                            <select class="form-select select2" id="projectFilter" name="projects[]" multiple>
+                                {% for project in projects %}
+                                <option value="{{ project.id }}">{{ project.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="statusFilter" class="form-label">Status</label>
+                            <select class="form-select select2" id="statusFilter" name="status[]" multiple>
+                                <option value="planning">Planejamento</option>
+                                <option value="in_progress">Em Andamento</option>
+                                <option value="completed">Concluído</option>
+                                <option value="on_hold">Em Espera</option>
+                                <option value="cancelled">Cancelado</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="userFilter" class="form-label">Usuários</label>
+                            <select class="form-select select2" id="userFilter" name="users[]" multiple>
+                                {% for user in users %}
+                                <option value="{{ user.id }}">{{ user.full_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Selection -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <h6 class="border-bottom pb-2"><i class="fas fa-chart-bar me-2"></i>Métricas e Campos</h6>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="metric1" name="metrics[]" value="completion">
+                                        <label class="form-check-label" for="metric1">Taxa de Conclusão</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="metric2" name="metrics[]" value="budget">
+                                        <label class="form-check-label" for="metric2">Orçamento</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="metric3" name="metrics[]" value="time">
+                                        <label class="form-check-label" for="metric3">Tempo Gasto</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="metric4" name="metrics[]" value="tasks">
+                                        <label class="form-check-label" for="metric4">Tarefas</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="metric5" name="metrics[]" value="resources">
+                                        <label class="form-check-label" for="metric5">Recursos</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="metric6" name="metrics[]" value="risks">
+                                        <label class="form-check-label" for="metric6">Riscos</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="metric7" name="metrics[]" value="milestones">
+                                        <label class="form-check-label" for="metric7">Marcos</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="metric8" name="metrics[]" value="issues">
+                                        <label class="form-check-label" for="metric8">Problemas</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="metric9" name="metrics[]" value="documents">
+                                        <label class="form-check-label" for="metric9">Documentos</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="metric10" name="metrics[]" value="comments">
+                                        <label class="form-check-label" for="metric10">Comentários</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="metric11" name="metrics[]" value="changes">
+                                        <label class="form-check-label" for="metric11">Histórico de Mudanças</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="metric12" name="metrics[]" value="activities">
+                                        <label class="form-check-label" for="metric12">Atividades</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grouping and Sorting -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <h6 class="border-bottom pb-2"><i class="fas fa-sort me-2"></i>Agrupamento e Ordenação</h6>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="groupBy" class="form-label">Agrupar Por</label>
+                            <select class="form-select" id="groupBy" name="group_by">
+                                <option value="">Nenhum</option>
+                                <option value="project">Projeto</option>
+                                <option value="status">Status</option>
+                                <option value="user">Usuário</option>
+                                <option value="date">Data</option>
+                                <option value="priority">Prioridade</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="sortBy" class="form-label">Ordenar Por</label>
+                            <select class="form-select" id="sortBy" name="sort_by">
+                                <option value="name">Nome</option>
+                                <option value="date">Data</option>
+                                <option value="status">Status</option>
+                                <option value="progress">Progresso</option>
+                                <option value="budget">Orçamento</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="sortOrder" class="form-label">Ordem</label>
+                            <select class="form-select" id="sortOrder" name="sort_order">
+                                <option value="asc">Crescente</option>
+                                <option value="desc">Decrescente</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Export Format -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <h6 class="border-bottom pb-2"><i class="fas fa-file-export me-2"></i>Formato de Exportação</h6>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" id="formatHTML" name="format" value="html" checked>
+                                <label class="form-check-label" for="formatHTML">
+                                    <i class="fas fa-globe me-1"></i> HTML
+                                </label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" id="formatPDF" name="format" value="pdf">
+                                <label class="form-check-label" for="formatPDF">
+                                    <i class="fas fa-file-pdf me-1"></i> PDF
+                                </label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" id="formatExcel" name="format" value="excel">
+                                <label class="form-check-label" for="formatExcel">
+                                    <i class="fas fa-file-excel me-1"></i> Excel
+                                </label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" id="formatCSV" name="format" value="csv">
+                                <label class="form-check-label" for="formatCSV">
+                                    <i class="fas fa-file-csv me-1"></i> CSV
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Save Template -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="saveTemplate" name="save_template">
+                                <label class="form-check-label" for="saveTemplate">
+                                    Salvar como modelo para uso futuro
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="row">
+                        <div class="col-md-12">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-play me-2"></i>Gerar Relatório
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-lg" onclick="resetForm()">
+                                <i class="fas fa-undo me-2"></i>Limpar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Saved Templates -->
+{% if saved_templates %}
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-save me-2"></i>Modelos Salvos</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    {% for template in saved_templates %}
+                    <a href="#" class="list-group-item list-group-item-action" onclick="loadTemplate({{ template.id }})">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ template.name }}</h6>
+                                <small class="text-muted">Criado em {{ template.created_at.strftime('%d/%m/%Y') }}</small>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteTemplate({{ template.id }}); event.stopPropagation();">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Date preset handler
+document.getElementById('datePreset').addEventListener('change', function() {
+    // Auto-fill date fields based on preset
+    const preset = this.value;
+    if (preset) {
+        fetch(`/api/date-range/${preset}`)
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('dateFrom').value = data.start;
+                document.getElementById('dateTo').value = data.end;
+            });
+    }
+});
+
+function resetForm() {
+    document.getElementById('customReportForm').reset();
+}
+
+function loadTemplate(templateId) {
+    fetch(`/api/report-templates/${templateId}`)
+        .then(r => r.json())
+        .then(data => {
+            // Populate form with template data
+            Object.keys(data).forEach(key => {
+                const field = document.querySelector(`[name="${key}"]`);
+                if (field) field.value = data[key];
+            });
+        });
+}
+
+function deleteTemplate(templateId) {
+    if (confirm('Deseja excluir este modelo?')) {
+        fetch(`/api/report-templates/${templateId}`, {
+            method: 'DELETE',
+            headers: { 'X-CSRFToken': getCSRFToken() }
+        })
+        .then(() => location.reload());
+    }
+}
+</script>
+{% endblock %}

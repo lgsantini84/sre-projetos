@@ -1,0 +1,51 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Enviar Notificação - Administração{% endblock %}
+
+{% block page_title %}Enviar Notificação{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin.system_notifications') }}">Notificações</a></li>
+<li class="breadcrumb-item active">Enviar</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="admin-card">
+            <div class="card-header">
+                <h3><i class="fas fa-paper-plane me-2"></i>Nova Notificação</h3>
+            </div>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Título *</label>
+                    <input type="text" class="form-control-admin" name="title" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Mensagem *</label>
+                    <textarea class="form-control-admin" name="message" rows="4" required></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Tipo</label>
+                    <select class="form-select-admin" name="type">
+                        <option value="info">Informação</option>
+                        <option value="warning">Aviso</option>
+                        <option value="success">Sucesso</option>
+                        <option value="danger">Erro</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Destinatários</label>
+                    <select class="form-select-admin select2" name="recipients[]" multiple>
+                        <option value="all">Todos os Usuários</option>
+                        {% for user in users %}
+                        <option value="{{ user.id }}">{{ user.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-admin btn-admin-primary">Enviar</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

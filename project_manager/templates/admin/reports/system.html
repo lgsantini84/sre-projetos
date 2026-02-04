@@ -1,0 +1,67 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Relatórios do Sistema - Administração{% endblock %}
+
+{% block page_title %}Relatórios do Sistema{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="admin-card">
+            <div class="card-header">
+                <h3><i class="fas fa-chart-bar me-2"></i>Estatísticas do Sistema</h3>
+            </div>
+            <div class="row g-4 p-4">
+                <div class="col-md-4">
+                    <canvas id="usersChart"></canvas>
+                </div>
+                <div class="col-md-4">
+                    <canvas id="projectsChart"></canvas>
+                </div>
+                <div class="col-md-4">
+                    <canvas id="tasksChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="admin-card">
+            <div class="card-header">
+                <h3><i class="fas fa-table me-2"></i>Relatórios Disponíveis</h3>
+            </div>
+            <div class="list-group list-group-flush">
+                <a href="/admin/reports/users" class="list-group-item list-group-item-action">
+                    <i class="fas fa-users me-2"></i>Relatório de Usuários
+                </a>
+                <a href="/admin/reports/projects" class="list-group-item list-group-item-action">
+                    <i class="fas fa-project-diagram me-2"></i>Relatório de Projetos
+                </a>
+                <a href="/admin/reports/tasks" class="list-group-item list-group-item-action">
+                    <i class="fas fa-tasks me-2"></i>Relatório de Tarefas
+                </a>
+                <a href="/admin/reports/activities" class="list-group-item list-group-item-action">
+                    <i class="fas fa-chart-line me-2"></i>Relatório de Atividades
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+new Chart(document.getElementById('usersChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Ativos', 'Inativos'],
+        datasets: [{
+            data: [{{ stats.active_users }}, {{ stats.inactive_users }}],
+            backgroundColor: ['#28a745', '#dc3545']
+        }]
+    }
+});
+</script>
+{% endblock %}

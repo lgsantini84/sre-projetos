@@ -1,0 +1,450 @@
+{% extends "base.html" %}
+{% block title %}Gráfico Gantt - {{ project.name }} - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projetos</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.project_detail', project_id=project.id) }}">{{ project.name|truncate(30) }}</a></li>
+<li class="breadcrumb-item active">Gráfico Gantt</li>
+{% endblock %}
+
+{% block page_title %}Gráfico de Gantt{% endblock %}
+{% block page_description %}{{ project.name }}{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <button class="btn btn-primary" id="exportGantt">
+        <i class="fas fa-download me-2"></i>Exportar
+    </button>
+    <button class="btn btn-outline-primary" id="printGantt">
+        <i class="fas fa-print me-2"></i>Imprimir
+    </button>
+    <button class="btn btn-outline-secondary" id="toggleCriticalPath">
+        <i class="fas fa-route me-2"></i>Caminho Crítico
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.css">
+<style>
+.gantt-container {
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    overflow-x: auto;
+}
+
+.gantt .bar {
+    cursor: pointer;
+}
+
+.gantt .bar-progress {
+    fill: #0d6efd;
+}
+
+.gantt .bar-label {
+    font-size: 12px;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 20px;
+}
+
+.legend-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    margin-right: 8px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <!-- Project Overview -->
+    <div class="col-md-12">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center border-end">
+                        <div class="mb-2">
+                            <i class="fas fa-calendar-alt fa-2x text-primary"></i>
+                        </div>
+                        <h6 class="text-muted mb-1">Data de Início</h6>
+                        <p class="h5 mb-0">{{ project.start_date.strftime('%d/%m/%Y') }}</p>
+                    </div>
+                    <div class="col-md-3 text-center border-end">
+                        <div class="mb-2">
+                            <i class="fas fa-flag-checkered fa-2x text-success"></i>
+                        </div>
+                        <h6 class="text-muted mb-1">Data de Término</h6>
+                        <p class="h5 mb-0">{{ project.target_end_date.strftime('%d/%m/%Y') }}</p>
+                    </div>
+                    <div class="col-md-3 text-center border-end">
+                        <div class="mb-2">
+                            <i class="fas fa-tasks fa-2x text-info"></i>
+                        </div>
+                        <h6 class="text-muted mb-1">Total de Tarefas</h6>
+                        <p class="h5 mb-0">{{ project.task_count }}</p>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="mb-2">
+                            <i class="fas fa-chart-line fa-2x text-warning"></i>
+                        </div>
+                        <h6 class="text-muted mb-1">Progresso Geral</h6>
+                        <p class="h5 mb-0">{{ project.progress }}%</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <!-- Gantt Controls -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-body py-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <label class="mb-0 fw-bold">Visualização:</label>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" class="btn btn-outline-primary active" data-mode="Day">Dia</button>
+                            <button type="button" class="btn btn-outline-primary" data-mode="Week">Semana</button>
+                            <button type="button" class="btn btn-outline-primary" data-mode="Month">Mês</button>
+                            <button type="button" class="btn btn-outline-primary" data-mode="Quarter">Trimestre</button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="showCompleted" checked>
+                            <label class="form-check-label" for="showCompleted">
+                                Mostrar Concluídas
+                            </label>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="showMilestones" checked>
+                            <label class="form-check-label" for="showMilestones">
+                                Mostrar Marcos
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gantt Chart -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-gantt me-2"></i>Diagrama de Gantt
+                    </h6>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color bg-success"></div>
+                            <small>Concluída</small>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color bg-primary"></div>
+                            <small>Em Progresso</small>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color bg-secondary"></div>
+                            <small>Não Iniciada</small>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color bg-warning"></div>
+                            <small>Marco</small>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color bg-danger"></div>
+                            <small>Atrasada</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="gantt-container">
+                    <svg id="gantt"></svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Task List -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="fas fa-list me-2"></i>Lista de Tarefas</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="taskTable">
+                        <thead>
+                            <tr>
+                                <th>Tarefa</th>
+                                <th>Responsável</th>
+                                <th>Início</th>
+                                <th>Término</th>
+                                <th>Duração</th>
+                                <th>Progresso</th>
+                                <th>Status</th>
+                                <th>Dependências</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in tasks %}
+                            <tr data-task-id="{{ task.id }}">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if task.is_milestone %}
+                                        <i class="fas fa-flag text-warning me-2"></i>
+                                        {% else %}
+                                        <i class="fas fa-tasks text-primary me-2"></i>
+                                        {% endif %}
+                                        <div>
+                                            <div class="fw-bold">{{ task.name }}</div>
+                                            <small class="text-muted">{{ task.code }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <small>{{ task.assigned_to.full_name if task.assigned_to else 'Não atribuída' }}</small>
+                                </td>
+                                <td>
+                                    <small>{{ task.planned_start_date.strftime('%d/%m/%Y') }}</small>
+                                </td>
+                                <td>
+                                    <small class="{{ 'text-danger' if task.is_overdue() else '' }}">
+                                        {{ task.planned_end_date.strftime('%d/%m/%Y') }}
+                                    </small>
+                                </td>
+                                <td>
+                                    <small>{{ task.duration_days }} dias</small>
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 6px; width: 60px;">
+                                        <div class="progress-bar bg-{{ 'success' if task.progress == 100 else 'primary' }}"
+                                             style="width: {{ task.progress }}%"></div>
+                                    </div>
+                                    <small class="text-muted">{{ task.progress }}%</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if task.status == 'completed' else 'primary' if task.status == 'in_progress' else 'secondary' }}">
+                                        {{ task.status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if task.dependencies %}
+                                    <small class="text-muted">
+                                        {{ task.dependencies|length }} dependência(s)
+                                    </small>
+                                    {% else %}
+                                    <small class="text-muted">-</small>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Task Details Modal -->
+<div class="modal fade" id="taskDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detalhes da Tarefa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="taskDetailContent">
+                <!-- Content loaded via AJAX -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <a href="#" class="btn btn-primary" id="editTaskBtn">Editar Tarefa</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.js"></script>
+<script>
+$(document).ready(function() {
+    // Prepare Gantt data
+    const tasks = {{ gantt_tasks|tojson }};
+
+    // Initialize Gantt
+    let gantt = new Gantt("#gantt", tasks, {
+        view_mode: 'Day',
+        language: 'pt-BR',
+        custom_popup_html: function(task) {
+            return `
+                <div class="details-container">
+                    <h5>${task.name}</h5>
+                    <p>Progresso: ${task.progress}%</p>
+                    <p>Início: ${task.start}</p>
+                    <p>Término: ${task.end}</p>
+                    ${task.assigned_to ? `<p>Responsável: ${task.assigned_to}</p>` : ''}
+                </div>
+            `;
+        },
+        on_click: function(task) {
+            loadTaskDetails(task.id);
+        },
+        on_date_change: function(task, start, end) {
+            updateTaskDates(task.id, start, end);
+        },
+        on_progress_change: function(task, progress) {
+            updateTaskProgress(task.id, progress);
+        }
+    });
+
+    // View mode buttons
+    $('[data-mode]').click(function() {
+        const mode = $(this).data('mode');
+        $('[data-mode]').removeClass('active');
+        $(this).addClass('active');
+        gantt.change_view_mode(mode);
+    });
+
+    // Export Gantt
+    $('#exportGantt').click(function() {
+        // Implementation for exporting Gantt chart
+        toastr.info('Exportando gráfico de Gantt...');
+        // Add export logic here
+    });
+
+    // Print Gantt
+    $('#printGantt').click(function() {
+        window.print();
+    });
+
+    // Toggle Critical Path
+    $('#toggleCriticalPath').click(function() {
+        $(this).toggleClass('active');
+        // Add critical path highlighting logic
+        toastr.info('Caminho crítico ' + ($(this).hasClass('active') ? 'ativado' : 'desativado'));
+    });
+
+    // Filter controls
+    $('#showCompleted, #showMilestones').change(function() {
+        // Filter tasks based on checkboxes
+        filterTasks();
+    });
+
+    function filterTasks() {
+        const showCompleted = $('#showCompleted').is(':checked');
+        const showMilestones = $('#showMilestones').is(':checked');
+
+        // Filter logic here
+        // Reload gantt with filtered tasks
+    }
+
+    function loadTaskDetails(taskId) {
+        $.ajax({
+            url: `/api/tasks/${taskId}`,
+            success: function(data) {
+                $('#taskDetailContent').html(`
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Informações Gerais</h6>
+                            <table class="table table-sm">
+                                <tr>
+                                    <th>Nome:</th>
+                                    <td>${data.name}</td>
+                                </tr>
+                                <tr>
+                                    <th>Código:</th>
+                                    <td>${data.code}</td>
+                                </tr>
+                                <tr>
+                                    <th>Status:</th>
+                                    <td><span class="badge bg-primary">${data.status_display}</span></td>
+                                </tr>
+                                <tr>
+                                    <th>Progresso:</th>
+                                    <td>${data.progress}%</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Datas</h6>
+                            <table class="table table-sm">
+                                <tr>
+                                    <th>Início:</th>
+                                    <td>${data.planned_start_date}</td>
+                                </tr>
+                                <tr>
+                                    <th>Término:</th>
+                                    <td>${data.planned_end_date}</td>
+                                </tr>
+                                <tr>
+                                    <th>Duração:</th>
+                                    <td>${data.duration_days} dias</td>
+                                </tr>
+                                <tr>
+                                    <th>Responsável:</th>
+                                    <td>${data.assigned_to || 'Não atribuída'}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <h6>Descrição</h6>
+                            <p>${data.description || 'Sem descrição'}</p>
+                        </div>
+                    </div>
+                `);
+                $('#editTaskBtn').attr('href', `/tasks/${taskId}/edit`);
+                $('#taskDetailModal').modal('show');
+            }
+        });
+    }
+
+    function updateTaskDates(taskId, start, end) {
+        $.ajax({
+            url: `/api/tasks/${taskId}/dates`,
+            method: 'PUT',
+            data: { start: start, end: end },
+            success: function() {
+                toastr.success('Datas atualizadas!');
+            },
+            error: function() {
+                toastr.error('Erro ao atualizar datas');
+            }
+        });
+    }
+
+    function updateTaskProgress(taskId, progress) {
+        $.ajax({
+            url: `/api/tasks/${taskId}/progress`,
+            method: 'PUT',
+            data: { progress: progress },
+            success: function() {
+                toastr.success('Progresso atualizado!');
+            },
+            error: function() {
+                toastr.error('Erro ao atualizar progresso');
+            }
+        });
+    }
+
+    // Table row click
+    $('#taskTable tbody tr').click(function() {
+        const taskId = $(this).data('task-id');
+        loadTaskDetails(taskId);
+    });
+});
+</script>
+{% endblock %}

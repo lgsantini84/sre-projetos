@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ risk.title }} - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('risks.list_risks') }}">Riscos</a></li>
+<li class="breadcrumb-item active">{{ risk.title|truncate(30) }}</li>
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <a href="{{ url_for('risks.edit_risk', risk_id=risk.id) }}" class="btn btn-warning">
+        <i class="fas fa-edit me-1"></i>Editar
+    </a>
+    <button class="btn btn-danger" id="deleteRisk">
+        <i class="fas fa-trash me-1"></i>Excluir
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-{{ 'danger' if risk.priority == 'critical' else 'warning' if risk.priority == 'high' else 'info' }} text-white py-3">
+                <h4 class="mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>{{ risk.title }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-12">
+                        <h6 class="text-muted mb-2">Descrição</h6>
+                        <p class="lead">{{ risk.description }}</p>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-muted mb-2">Impacto</h6>
+                        <p>{{ risk.impact }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted mb-2">Plano de Mitigação</h6>
+                        <p>{{ risk.mitigation_plan or 'Não definido' }}</p>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-muted mb-2">Plano de Contingência</h6>
+                        <p>{{ risk.contingency_plan or 'Não definido' }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted mb-2">Custo Estimado</h6>
+                        <p class="h5 text-danger">{{ risk.estimated_cost|format_currency if risk.estimated_cost else 'Não definido' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Informações</h6>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <th>Prioridade:</th>
+                        <td>
+                            <span class="badge bg-{{ 'danger' if risk.priority == 'critical' else 'warning' if risk.priority == 'high' else 'info' }}">
+                                {{ risk.priority_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Status:</th>
+                        <td>
+                            <span class="badge bg-{{ 'success' if risk.status == 'mitigated' else 'primary' }}">
+                                {{ risk.status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Probabilidade:</th>
+                        <td>{{ risk.probability_display }}</td>
+                    </tr>
+                    <tr>
+                        <th>Impacto:</th>
+                        <td>{{ risk.impact_display }}</td>
+                    </tr>
+                    <tr>
+                        <th>Responsável:</th>
+                        <td>{{ risk.owner.full_name if risk.owner else 'Não atribuído' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Projeto:</th>
+                        <td><a href="{{ url_for('projects.project_detail', project_id=risk.project.id) }}">{{ risk.project.name }}</a></td>
+                    </tr>
+                    <tr>
+                        <th>Identificado em:</th>
+                        <td>{{ risk.identified_date.strftime('%d/%m/%Y') }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$('#deleteRisk').click(function() {
+    if (confirm('Tem certeza que deseja excluir este risco?')) {
+        $.ajax({
+            url: '{{ url_for("api.delete_risk", risk_id=risk.id) }}',
+            method: 'DELETE',
+            success: function() {
+                toastr.success('Risco excluído!');
+                window.location.href = '{{ url_for("risks.list_risks") }}';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,196 @@
+<!-- templates/auth/login.html -->
+{% extends "base.html" %}
+
+{% block title %}Login - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-75">
+    <div class="col-md-6 col-lg-5">
+        <!-- Login Card -->
+        <div class="card border-0 shadow-lg">
+            <div class="card-body p-5">
+                <!-- Logo/Header -->
+                <div class="text-center mb-4">
+                    <div class="avatar-lg bg-primary bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
+                        <i class="fas fa-project-diagram text-white fa-2x"></i>
+                    </div>
+                    <h2 class="h3 mb-1">Bem-vindo de volta!</h2>
+                    <p class="text-muted mb-4">Entre na sua conta para continuar</p>
+                </div>
+                
+                <!-- Login Form -->
+                <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+                    {{ form.hidden_tag() }}
+                    
+                    <!-- Username/Email Field -->
+                    <div class="mb-3">
+                        <label for="username" class="form-label">
+                            <i class="fas fa-user me-1"></i> Usuário ou Email
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">
+                                <i class="fas fa-user text-muted"></i>
+                            </span>
+                            {{ form.username(class="form-control", placeholder="Digite seu usuário ou email", required=true) }}
+                        </div>
+                        {% if form.username.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.username.errors %}
+                            <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Password Field -->
+                    <div class="mb-3">
+                        <label for="password" class="form-label">
+                            <i class="fas fa-lock me-1"></i> Senha
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">
+                                <i class="fas fa-lock text-muted"></i>
+                            </span>
+                            {{ form.password(class="form-control", placeholder="Digite sua senha", required=true) }}
+                            <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        {% if form.password.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.password.errors %}
+                            <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Remember Me & Forgot Password -->
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div class="form-check">
+                            {{ form.remember_me(class="form-check-input") }}
+                            <label class="form-check-label small" for="remember_me">
+                                Lembrar-me
+                            </label>
+                        </div>
+                        <a href="{{ url_for('auth.forgot_password') }}" class="small text-decoration-none">
+                            Esqueceu a senha?
+                        </a>
+                    </div>
+                    
+                    <!-- Submit Button -->
+                    <div class="d-grid mb-3">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i> Entrar
+                        </button>
+                    </div>
+                    
+                    <!-- Divider -->
+                    <div class="position-relative my-4">
+                        <hr>
+                        <div class="position-absolute top-50 start-50 translate-middle bg-white px-3 text-muted small">
+                            OU
+                        </div>
+                    </div>
+                    
+                    <!-- Register Link -->
+                    <div class="text-center">
+                        <p class="mb-0">Não tem uma conta?</p>
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary mt-2">
+                            <i class="fas fa-user-plus me-2"></i> Criar Conta
+                        </a>
+                    </div>
+                    
+                    <!-- Demo Users Info (only in development) -->
+                    {% if config.ENV == 'development' %}
+                    <div class="alert alert-info mt-4">
+                        <h6 class="alert-heading mb-2">
+                            <i class="fas fa-info-circle me-2"></i>Usuários de Demonstração
+                        </h6>
+                        <div class="small">
+                            <div class="row g-1">
+                                <div class="col-6"><strong>admin</strong> / Admin@123!</div>
+                                <div class="col-6"><strong>pm</strong> / Pm@123!</div>
+                                <div class="col-6"><strong>analista</strong> / Analista@123!</div>
+                                <div class="col-6"><strong>dev</strong> / Dev@123!</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+            
+            <!-- Card Footer -->
+            <div class="card-footer bg-light text-center py-3">
+                <small class="text-muted">
+                    Ao fazer login, você concorda com nossos
+                    <a href="#" class="text-decoration-none">Termos de Serviço</a>
+                    e
+                    <a href="#" class="text-decoration-none">Política de Privacidade</a>.
+                </small>
+            </div>
+        </div>
+        
+        <!-- System Info -->
+        <div class="text-center mt-4">
+            <p class="small text-muted">
+                <i class="fas fa-shield-alt me-1"></i>
+                Sistema seguro | v{{ app_version }}
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Toggle password visibility
+        const togglePassword = document.getElementById('togglePassword');
+        const passwordInput = document.getElementById('password');
+        
+        if (togglePassword && passwordInput) {
+            togglePassword.addEventListener('click', function() {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                this.innerHTML = type === 'password' ? '<i class="fas fa-eye"></i>' : '<i class="fas fa-eye-slash"></i>';
+            });
+        }
+        
+        // Auto-focus username field
+        const usernameField = document.getElementById('username');
+        if (usernameField) {
+            usernameField.focus();
+        }
+        
+        // Form validation
+        const form = document.querySelector('form');
+        if (form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                
+                // Add validation classes
+                const inputs = form.querySelectorAll('input[required]');
+                inputs.forEach(input => {
+                    if (!input.value.trim()) {
+                        input.classList.add('is-invalid');
+                    }
+                });
+            });
+        }
+        
+        // Remove validation on input
+        const inputs = document.querySelectorAll('input[required]');
+        inputs.forEach(input => {
+            input.addEventListener('input', function() {
+                if (this.value.trim()) {
+                    this.classList.remove('is-invalid');
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

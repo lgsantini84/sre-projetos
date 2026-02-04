@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Relatório Financeiro - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('reports.list_reports') }}">Relatórios</a></li>
+<li class="breadcrumb-item active">Financeiro</li>
+{% endblock %}
+
+{% block page_title %}Relatório Financeiro{% endblock %}
+{% block page_description %}Análise de custos, orçamentos e investimentos em projetos{% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-primary" onclick="exportFinancialReport()">
+    <i class="fas fa-file-excel me-2"></i>Exportar Excel
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- Financial Overview -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-left-primary">
+            <div class="card-body">
+                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Orçamento Total</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">R$ {{ financial.total_budget|format_currency }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-left-success">
+            <div class="card-body">
+                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Utilizado</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">R$ {{ financial.spent|format_currency }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-left-warning">
+            <div class="card-body">
+                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Disponível</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">R$ {{ financial.available|format_currency }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-left-info">
+            <div class="card-body">
+                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Taxa de Utilização</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ financial.utilization_rate }}%</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Budget vs Actual -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Orçado vs Realizado</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="budgetVsActualChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Project Costs -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-table me-2"></i>Custos por Projeto</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="projectCostsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Projeto</th>
+                                <th>Orçamento</th>
+                                <th>Gasto</th>
+                                <th>Restante</th>
+                                <th>% Utilizado</th>
+                                <th>Previsão</th>
+                                <th>Variação</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for project in project_costs %}
+                            <tr>
+                                <td><strong>{{ project.name }}</strong></td>
+                                <td>R$ {{ project.budget|format_currency }}</td>
+                                <td>R$ {{ project.spent|format_currency }}</td>
+                                <td>R$ {{ project.remaining|format_currency }}</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-{{ project.utilization > 90 and 'danger' or (project.utilization > 75 and 'warning' or 'success') }}"
+                                             style="width: {{ project.utilization }}%;">
+                                            {{ project.utilization }}%
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>R$ {{ project.forecast|format_currency }}</td>
+                                <td class="text-{{ project.variance >= 0 and 'success' or 'danger' }}">
+                                    {{ project.variance >= 0 and '+' or '' }}{{ project.variance }}%
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ project.financial_health }}">
+                                        {{ project.financial_status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cost Breakdown -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Distribuição de Custos</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="costBreakdownChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Tendência Mensal</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyTrendChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+<style>
+.border-left-primary { border-left: 4px solid #007bff !important; }
+.border-left-success { border-left: 4px solid #28a745 !important; }
+.border-left-warning { border-left: 4px solid #ffc107 !important; }
+.border-left-info { border-left: 4px solid #17a2b8 !important; }
+</style>
+
+<script>
+// Budget vs Actual Chart
+new Chart(document.getElementById('budgetVsActualChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ chart_data.project_names|tojson }},
+        datasets: [{
+            label: 'Orçado',
+            data: {{ chart_data.budgeted|tojson }},
+            backgroundColor: '#007bff'
+        }, {
+            label: 'Realizado',
+            data: {{ chart_data.actual|tojson }},
+            backgroundColor: '#28a745'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return 'R$ ' + value.toLocaleString('pt-BR');
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Cost Breakdown
+new Chart(document.getElementById('costBreakdownChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Recursos Humanos', 'Infraestrutura', 'Software', 'Outros'],
+        datasets: [{
+            data: {{ chart_data.cost_breakdown|tojson }},
+            backgroundColor: ['#007bff', '#28a745', '#ffc107', '#dc3545']
+        }]
+    }
+});
+
+// Monthly Trend
+new Chart(document.getElementById('monthlyTrendChart'), {
+    type: 'line',
+    data: {
+        labels: {{ chart_data.months|tojson }},
+        datasets: [{
+            label: 'Gastos Mensais',
+            data: {{ chart_data.monthly_spending|tojson }},
+            borderColor: '#007bff',
+            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+            fill: true,
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+
+// DataTable
+$('#projectCostsTable').DataTable({
+    language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/pt-BR.json' },
+    order: [[4, 'desc']]
+});
+
+function exportFinancialReport() {
+    window.location.href = '/reports/financial/export?format=excel';
+}
+</script>
+{% endblock %}

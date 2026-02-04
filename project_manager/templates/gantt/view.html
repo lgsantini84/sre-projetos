@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block title %}Gantt - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('projects.index') }}">Projetos</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.name }}</a></li>
+                    <li class="breadcrumb-item active">Gráfico de Gantt</li>
+                </ol>
+            </nav>
+            <h1>Gráfico de Gantt</h1>
+            <p class="lead">{{ project.name }} - {{ project.code }}</p>
+        </div>
+    </div>
+
+    <!-- Controles do Gantt -->
+    <div class="row mb-3">
+        <div class="col">
+            <div class="card">
+                <div class="card-body">
+                    <div class="btn-toolbar" role="toolbar">
+                        <div class="btn-group me-2" role="group">
+                            <button type="button" class="btn btn-outline-primary" id="zoom-in">
+                                <i class="bi bi-zoom-in"></i> Zoom In
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" id="zoom-out">
+                                <i class="bi bi-zoom-out"></i> Zoom Out
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" id="fit-content">
+                                <i class="bi bi-arrows-angle-contract"></i> Ajustar
+                            </button>
+                        </div>
+                        
+                        <div class="btn-group me-2" role="group">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary dropdown-toggle" type="button" 
+                                        data-bs-toggle="dropdown">
+                                    <i class="bi bi-eye"></i> Visualização
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" href="#" data-view="traditional">Tradicional</a></li>
+                                    <li><a class="dropdown-item" href="#" data-view="modern">Moderno</a></li>
+                                    <li><a class="dropdown-item" href="#" data-view="timeline">Timeline</a></li>
+                                </ul>
+                            </div>
+                            
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary dropdown-toggle" type="button" 
+                                        data-bs-toggle="dropdown">
+                                    <i class="bi bi-funnel"></i> Filtros
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li>
+                                        <div class="dropdown-item">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" 
+                                                       id="show-baseline" checked>
+                                                <label class="form-check-label" for="show-baseline">
+                                                    Mostrar Baseline
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div class="dropdown-item">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" 
+                                                       id="show-critical-path" checked>
+                                                <label class="form-check-label" for="show-critical-path">
+                                                    Caminho Crítico
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div class="dropdown-item">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" 
+                                                       id="show-dependencies" checked>
+                                                <label class="form-check-label" for="show-dependencies">
+                                                    Dependências
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <div class="btn-group me-2" role="group">
+                            <button type="button" class="btn btn-outline-success" id="add-task">
+                                <i class="bi bi-plus-circle"></i> Nova Tarefa
+                            </button>
+                            <button type="button" class="btn btn-outline-success" id="add-milestone">
+                                <i class="bi bi-flag"></i> Novo Milestone
+                            </button>
+                        </div>
+                        
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-outline-info" id="save-view">
+                                <i class="bi bi-save"></i> Salvar View
+                            </button>
+                            <div class="dropdown">
+                                <button class="btn btn-outline-info dropdown-toggle" type="button" 
+                                        data-bs-toggle="dropdown">
+                                    <i class="bi bi-collection"></i> Views Salvas
+                                </button>
+                                <ul class="dropdown-menu">
+                                    {% for view in user_views %}
+                                    <li>
+                                        <a class="dropdown-item" href="?view_id={{ view.id }}">
+                                            {{ view.name }}
+                                            {% if view.is_default %}<span class="badge bg-primary">Padrão</span>{% endif %}
+                                        </a>
+                                    </li>
+                                    {% endfor %}
+                                    {% if shared_views %}
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li class="dropdown-header">Compartilhadas</li>
+                                    {% for view in shared_views %}
+                                    <li>
+                                        <a class="dropdown-item" href="?view_id={{ view.id }}">
+                                            {{ view.name }}
+                                            <span class="badge bg-secondary">Compartilhado</span>
+                                        </a>
+                                    </li>
+                                    {% endfor %}
+                                    {% endif %}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Container do Gantt -->
+    <div class="row">
+        <div class="col">
+            <div class="card">
+                <div class="card-body p-0">
+                    <div id="gantt-container" style="height: 700px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Legendas -->
+    <div class="row mt-3">
+        <div class="col">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title">Legenda</h6>
+                    <div class="d-flex flex-wrap gap-3">
+                        <div class="d-flex align-items-center">
+                            <div class="legend-box bg-primary" style="width: 20px; height: 20px;"></div>
+                            <span class="ms-2">Tarefa Normal</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="legend-box bg-danger" style="width: 20px; height: 20px;"></div>
+                            <span class="ms-2">Caminho Crítico</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="legend-box bg-warning" style="width: 20px; height: 20px;"></div>
+                            <span class="ms-2">Milestone</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="legend-box" style="width: 20px; height: 20px; border: 2px dashed #6c757d;"></div>
+                            <span class="ms-2">Baseline</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="legend-line" style="width: 30px; height: 2px; background-color: #198754;"></div>
+                            <span class="ms-2">FS (Finish-Start)</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="legend-line" style="width: 30px; height: 2px; background-color: #fd7e14;"></div>
+                            <span class="ms-2">SS (Start-Start)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.dhtmlx.com/gantt/edge/dhtmlxgantt.js"></script>
+<link rel="stylesheet" href="https://cdn.dhtmlx.com/gantt/edge/dhtmlxgantt.css">
+
+<script>
+// Inicialização do Gantt
+gantt.config.date_format = "%Y-%m-%d";
+gantt.config.scale_height = 50;
+gantt.config.row_height = 40;
+gantt.config.bar_height = 30;
+gantt.config.grid_width = 350;
+gantt.config.readonly = {{ 'false' if current_user.can_edit_project(project) else 'true' }};
+
+// Configurar colunas
+gantt.config.columns = [
+    {name: "text", label: "Nome da Tarefa", tree: true, width: 250},
+    {name: "start_date", label: "Início", align: "center", width: 100},
+    {name: "end_date", label: "Término", align: "center", width: 100},
+    {name: "duration", label: "Duração", align: "center", width: 80},
+    {name: "progress", label: "Progresso", align: "center", width: 100, 
+     template: function(task) { return task.progress * 100 + "%"; }},
+    {name: "assigned_to", label: "Responsável", align: "center", width: 150,
+     template: function(task) { return task.assigned_to ? task.assigned_to.full_name : "-"; }},
+    {name: "priority", label: "Prioridade", align: "center", width: 100,
+     template: function(task) {
+         const priorities = {low: 'Baixa', medium: 'Média', high: 'Alta', critical: 'Crítica'};
+         return priorities[task.priority] || task.priority;
+     }},
+];
+
+// Estilização para caminho crítico
+gantt.templates.task_class = function(start, end, task) {
+    const criticalTasks = window.criticalPath || [];
+    if (criticalTasks.includes(task.id)) {
+        return "critical-task";
+    }
+    return "";
+};
+
+// Inicializar
+gantt.init("gantt-container");
+
+// Carregar dados
+fetch("{{ url_for('gantt.gantt_data', project_id=project.id) }}")
+    .then(response => response.json())
+    .then(data => {
+        gantt.parse(data);
+        window.criticalPath = data.critical_path || [];
+        
+        // Configurar baseline se disponível
+        if (data.baseline) {
+            // Adicionar linhas de baseline
+            // Implementação específica depende da biblioteca Gantt
+        }
+    });
+
+// Event Listeners
+document.getElementById('zoom-in').addEventListener('click', () => {
+    gantt.ext.zoom.zoomIn();
+});
+
+document.getElementById('zoom-out').addEventListener('click', () => {
+    gantt.ext.zoom.zoomOut();
+});
+
+document.getElementById('fit-content').addEventListener('click', () => {
+    gantt.ext.zoom.fit();
+});
+
+// Atualizar filtros
+document.querySelectorAll('#show-baseline, #show-critical-path, #show-dependencies')
+    .forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const showBaseline = document.getElementById('show-baseline').checked;
+            const showCritical = document.getElementById('show-critical-path').checked;
+            const showDeps = document.getElementById('show-dependencies').checked;
+            
+            // Recarregar dados com filtros
+            fetch(`{{ url_for('gantt.gantt_data', project_id=project.id) }}?show_baseline=${showBaseline}&show_critical_path=${showCritical}`)
+                .then(response => response.json())
+                .then(data => {
+                    gantt.clearAll();
+                    gantt.parse(data);
+                    window.criticalPath = data.critical_path || [];
+                });
+            
+            // Mostrar/ocultar dependências
+            gantt.config.show_links = showDeps;
+            gantt.render();
+        });
+    });
+</script>
+
+<style>
+.critical-task .gantt_task_content {
+    background-color: #dc3545 !important;
+    border-color: #dc3545 !important;
+}
+
+/* Estilo para baseline */
+.gantt_baseline {
+    opacity: 0.3;
+    pointer-events: none;
+}
+
+/* Legendas */
+.legend-box {
+    border-radius: 3px;
+}
+.legend-line {
+    border-radius: 1px;
+}
+</style>
+{% endblock %}

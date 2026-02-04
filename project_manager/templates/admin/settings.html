@@ -1,0 +1,1913 @@
+<!-- templates/admin/settings.html -->
+{% extends "base.html" %}
+
+{% block title %}Configurações do Sistema - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+    {{ super() }}
+    <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Configurações</li>
+{% endblock %}
+
+{% block page_actions %}
+    <button type="button" class="btn btn-success" onclick="saveSettings()">
+        <i class="fas fa-save me-1"></i> Salvar Configurações
+    </button>
+{% endblock %}
+
+{% block page_subtitle %}
+    <p class="text-muted mb-0">Configure as opções do sistema, segurança e preferências globais</p>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Settings Navigation -->
+    <div class="col-lg-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent border-0">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-cogs me-2"></i>Configurações
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush" id="settingsNav" role="tablist">
+                    <a class="list-group-item list-group-item-action active" 
+                       data-bs-toggle="tab" 
+                       href="#general" 
+                       role="tab">
+                        <i class="fas fa-globe me-2"></i> Geral
+                    </a>
+                    <a class="list-group-item list-group-item-action" 
+                       data-bs-toggle="tab" 
+                       href="#security" 
+                       role="tab">
+                        <i class="fas fa-shield-alt me-2"></i> Segurança
+                    </a>
+                    <a class="list-group-item list-group-item-action" 
+                       data-bs-toggle="tab" 
+                       href="#email" 
+                       role="tab">
+                        <i class="fas fa-envelope me-2"></i> Email
+                    </a>
+                    <a class="list-group-item list-group-item-action" 
+                       data-bs-toggle="tab" 
+                       href="#ui" 
+                       role="tab">
+                        <i class="fas fa-palette me-2"></i> Interface
+                    </a>
+                    <a class="list-group-item list-group-item-action" 
+                       data-bs-toggle="tab" 
+                       href="#projects" 
+                       role="tab">
+                        <i class="fas fa-project-diagram me-2"></i> Projetos
+                    </a>
+                    <a class="list-group-item list-group-item-action" 
+                       data-bs-toggle="tab" 
+                       href="#notifications" 
+                       role="tab">
+                        <i class="fas fa-bell me-2"></i> Notificações
+                    </a>
+                    <a class="list-group-item list-group-item-action" 
+                       data-bs-toggle="tab" 
+                       href="#backup" 
+                       role="tab">
+                        <i class="fas fa-database me-2"></i> Backup
+                    </a>
+                    <a class="list-group-item list-group-item-action" 
+                       data-bs-toggle="tab" 
+                       href="#advanced" 
+                       role="tab">
+                        <i class="fas fa-code me-2"></i> Avançado
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Save Status -->
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-body">
+                <h6 class="card-title mb-3">Status do Sistema</h6>
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Configurações Carregadas:</span>
+                        <span class="badge bg-success">OK</span>
+                    </li>
+                    <li class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Última Atualização:</span>
+                        <small>{{ last_updated|time_ago if last_updated else 'Nunca' }}</small>
+                    </li>
+                    <li class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Configurações Modificadas:</span>
+                        <span id="modifiedCount" class="badge bg-info">0</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Settings Content -->
+    <div class="col-lg-9">
+        <div class="tab-content" id="settingsContent">
+            <!-- General Settings -->
+            <div class="tab-pane fade show active" id="general" role="tabpanel">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent border-0">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-globe me-2"></i>Configurações Gerais
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="generalForm">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="app_name" class="form-label">
+                                        <i class="fas fa-signature me-1"></i> Nome da Aplicação
+                                    </label>
+                                    <input type="text" 
+                                           class="form-control setting-input" 
+                                           id="app_name" 
+                                           name="app_name"
+                                           value="{{ settings.app_name or app_name }}"
+                                           data-original="{{ settings.app_name or app_name }}">
+                                    <div class="form-text">Nome exibido no cabeçalho e título</div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="company_name" class="form-label">
+                                        <i class="fas fa-building me-1"></i> Nome da Empresa
+                                    </label>
+                                    <input type="text" 
+                                           class="form-control setting-input" 
+                                           id="company_name" 
+                                           name="company_name"
+                                           value="{{ settings.company_name or '' }}"
+                                           data-original="{{ settings.company_name or '' }}">
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="contact_email" class="form-label">
+                                        <i class="fas fa-envelope me-1"></i> Email de Contato
+                                    </label>
+                                    <input type="email" 
+                                           class="form-control setting-input" 
+                                           id="contact_email" 
+                                           name="contact_email"
+                                           value="{{ settings.contact_email or '' }}"
+                                           data-original="{{ settings.contact_email or '' }}">
+                                    <div class="form-text">Email para suporte e contato</div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="timezone" class="form-label">
+                                        <i class="fas fa-clock me-1"></i> Fuso Horário
+                                    </label>
+                                    <select class="form-select setting-input" 
+                                            id="timezone" 
+                                            name="timezone"
+                                            data-original="{{ settings.timezone or 'America/Sao_Paulo' }}">
+                                        <option value="America/Sao_Paulo" {% if settings.timezone == 'America/Sao_Paulo' %}selected{% endif %}>
+                                            America/Sao_Paulo (Brasília)
+                                        </option>
+                                        <option value="America/New_York" {% if settings.timezone == 'America/New_York' %}selected{% endif %}>
+                                            America/New_York
+                                        </option>
+                                        <option value="Europe/London" {% if settings.timezone == 'Europe/London' %}selected{% endif %}>
+                                            Europe/London
+                                        </option>
+                                        <option value="Europe/Paris" {% if settings.timezone == 'Europe/Paris' %}selected{% endif %}>
+                                            Europe/Paris
+                                        </option>
+                                        <option value="Asia/Tokyo" {% if settings.timezone == 'Asia/Tokyo' %}selected{% endif %}>
+                                            Asia/Tokyo
+                                        </option>
+                                        <option value="UTC" {% if settings.timezone == 'UTC' %}selected{% endif %}>
+                                            UTC
+                                        </option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="language" class="form-label">
+                                        <i class="fas fa-language me-1"></i> Idioma
+                                    </label>
+                                    <select class="form-select setting-input" 
+                                            id="language" 
+                                            name="language"
+                                            data-original="{{ settings.language or 'pt_BR' }}">
+                                        <option value="pt_BR" {% if settings.language == 'pt_BR' %}selected{% endif %}>
+                                            Português (Brasil)
+                                        </option>
+                                        <option value="en_US" {% if settings.language == 'en_US' %}selected{% endif %}>
+                                            English (US)
+                                        </option>
+                                        <option value="es_ES" {% if settings.language == 'es_ES' %}selected{% endif %}>
+                                            Español
+                                        </option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="date_format" class="form-label">
+                                        <i class="fas fa-calendar me-1"></i> Formato de Data
+                                    </label>
+                                    <select class="form-select setting-input" 
+                                            id="date_format" 
+                                            name="date_format"
+                                            data-original="{{ settings.date_format or 'DD/MM/YYYY' }}">
+                                        <option value="DD/MM/YYYY" {% if settings.date_format == 'DD/MM/YYYY' %}selected{% endif %}>
+                                            DD/MM/YYYY
+                                        </option>
+                                        <option value="MM/DD/YYYY" {% if settings.date_format == 'MM/DD/YYYY' %}selected{% endif %}>
+                                            MM/DD/YYYY
+                                        </option>
+                                        <option value="YYYY-MM-DD" {% if settings.date_format == 'YYYY-MM-DD' %}selected{% endif %}>
+                                            YYYY-MM-DD
+                                        </option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="items_per_page" class="form-label">
+                                        <i class="fas fa-list me-1"></i> Itens por Página
+                                    </label>
+                                    <select class="form-select setting-input" 
+                                            id="items_per_page" 
+                                            name="items_per_page"
+                                            data-original="{{ settings.items_per_page or '25' }}">
+                                        <option value="10" {% if settings.items_per_page == '10' %}selected{% endif %}>10</option>
+                                        <option value="25" {% if settings.items_per_page == '25' %}selected{% endif %}>25</option>
+                                        <option value="50" {% if settings.items_per_page == '50' %}selected{% endif %}>50</option>
+                                        <option value="100" {% if settings.items_per_page == '100' %}selected{% endif %}>100</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Security Settings -->
+            <div class="tab-pane fade" id="security" role="tabpanel">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent border-0">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-shield-alt me-2"></i>Configurações de Segurança
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="securityForm">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        <strong>Importante:</strong> As alterações de segurança afetam todos os usuários
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="session_timeout" class="form-label">
+                                        <i class="fas fa-hourglass me-1"></i> Timeout de Sessão (minutos)
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control setting-input" 
+                                           id="session_timeout" 
+                                           name="session_timeout"
+                                           min="5" 
+                                           max="1440"
+                                           value="{{ settings.session_timeout or '480' }}"
+                                           data-original="{{ settings.session_timeout or '480' }}">
+                                    <div class="form-text">Tempo de inatividade antes do logout automático</div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="max_login_attempts" class="form-label">
+                                        <i class="fas fa-lock me-1"></i> Máximo de Tentativas de Login
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control setting-input" 
+                                           id="max_login_attempts" 
+                                           name="max_login_attempts"
+                                           min="1" 
+                                           max="10"
+                                           value="{{ settings.max_login_attempts or '5' }}"
+                                           data-original="{{ settings.max_login_attempts or '5' }}">
+                                    <div class="form-text">Número de tentativas antes do bloqueio</div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="login_lockout_time" class="form-label">
+                                        <i class="fas fa-ban me-1"></i> Tempo de Bloqueio (minutos)
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control setting-input" 
+                                           id="login_lockout_time" 
+                                           name="login_lockout_time"
+                                           min="1" 
+                                           max="60"
+                                           value="{{ settings.login_lockout_time or '15' }}"
+                                           data-original="{{ settings.login_lockout_time or '15' }}">
+                                    <div class="form-text">Tempo de bloqueio após tentativas falhas</div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="password_min_length" class="form-label">
+                                        <i class="fas fa-key me-1"></i> Tamanho Mínimo da Senha
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control setting-input" 
+                                           id="password_min_length" 
+                                           name="password_min_length"
+                                           min="6" 
+                                           max="32"
+                                           value="{{ settings.password_min_length or '8' }}"
+                                           data-original="{{ settings.password_min_length or '8' }}">
+                                </div>
+                                
+                                <div class="col-12">
+                                    <h6 class="mb-3">Requisitos de Senha</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="password_require_uppercase" 
+                                                       name="password_require_uppercase"
+                                                       {% if settings.password_require_uppercase != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.password_require_uppercase != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="password_require_uppercase">
+                                                    Requer letra maiúscula
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="password_require_lowercase" 
+                                                       name="password_require_lowercase"
+                                                       {% if settings.password_require_lowercase != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.password_require_lowercase != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="password_require_lowercase">
+                                                    Requer letra minúscula
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="password_require_numbers" 
+                                                       name="password_require_numbers"
+                                                       {% if settings.password_require_numbers != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.password_require_numbers != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="password_require_numbers">
+                                                    Requer números
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="password_require_special" 
+                                                       name="password_require_special"
+                                                       {% if settings.password_require_special != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.password_require_special != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="password_require_special">
+                                                    Requer caracteres especiais
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input setting-input" 
+                                               type="checkbox" 
+                                               role="switch"
+                                               id="enable_2fa" 
+                                               name="enable_2fa"
+                                               {% if settings.enable_2fa == 'true' %}checked{% endif %}
+                                               data-original="{{ settings.enable_2fa or 'false' }}">
+                                        <label class="form-check-label" for="enable_2fa">
+                                            Habilitar autenticação em dois fatores (2FA)
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Email Settings -->
+            <div class="tab-pane fade" id="email" role="tabpanel">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent border-0">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-envelope me-2"></i>Configurações de Email
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="emailForm">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-exclamation-triangle me-2"></i>
+                                        <strong>Atenção:</strong> Teste as configurações de email antes de salvar
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="smtp_server" class="form-label">
+                                        <i class="fas fa-server me-1"></i> Servidor SMTP
+                                    </label>
+                                    <input type="text" 
+                                           class="form-control setting-input" 
+                                           id="smtp_server" 
+                                           name="smtp_server"
+                                           value="{{ settings.smtp_server or 'smtp.gmail.com' }}"
+                                           data-original="{{ settings.smtp_server or 'smtp.gmail.com' }}">
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="smtp_port" class="form-label">
+                                        <i class="fas fa-plug me-1"></i> Porta SMTP
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control setting-input" 
+                                           id="smtp_port" 
+                                           name="smtp_port"
+                                           min="1" 
+                                           max="65535"
+                                           value="{{ settings.smtp_port or '587' }}"
+                                           data-original="{{ settings.smtp_port or '587' }}">
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="smtp_username" class="form-label">
+                                        <i class="fas fa-user me-1"></i> Usuário SMTP
+                                    </label>
+                                    <input type="text" 
+                                           class="form-control setting-input" 
+                                           id="smtp_username" 
+                                           name="smtp_username"
+                                           value="{{ settings.smtp_username or '' }}"
+                                           data-original="{{ settings.smtp_username or '' }}">
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="smtp_password" class="form-label">
+                                        <i class="fas fa-key me-1"></i> Senha SMTP
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="password" 
+                                               class="form-control setting-input" 
+                                               id="smtp_password" 
+                                               name="smtp_password"
+                                               value="{{ settings.smtp_password or '' }}"
+                                               data-original="{{ settings.smtp_password or '' }}">
+                                        <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('smtp_password')">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="smtp_from_name" class="form-label">
+                                        <i class="fas fa-signature me-1"></i> Nome do Remetente
+                                    </label>
+                                    <input type="text" 
+                                           class="form-control setting-input" 
+                                           id="smtp_from_name" 
+                                           name="smtp_from_name"
+                                           value="{{ settings.smtp_from_name or app_name }}"
+                                           data-original="{{ settings.smtp_from_name or app_name }}">
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="smtp_from_email" class="form-label">
+                                        <i class="fas fa-at me-1"></i> Email do Remetente
+                                    </label>
+                                    <input type="email" 
+                                           class="form-control setting-input" 
+                                           id="smtp_from_email" 
+                                           name="smtp_from_email"
+                                           value="{{ settings.smtp_from_email or '' }}"
+                                           data-original="{{ settings.smtp_from_email or '' }}">
+                                </div>
+                                
+                                <div class="col-12">
+                                    <h6 class="mb-3">Configurações de Segurança</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="smtp_use_tls" 
+                                                       name="smtp_use_tls"
+                                                       {% if settings.smtp_use_tls != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.smtp_use_tls != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="smtp_use_tls">
+                                                    Usar TLS
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="smtp_use_ssl" 
+                                                       name="smtp_use_ssl"
+                                                       {% if settings.smtp_use_ssl == 'true' %}checked{% endif %}
+                                                       data-original="{{ settings.smtp_use_ssl or 'false' }}">
+                                                <label class="form-check-label" for="smtp_use_ssl">
+                                                    Usar SSL
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <button type="button" class="btn btn-outline-primary" onclick="testEmailSettings()">
+                                        <i class="fas fa-paper-plane me-1"></i> Testar Configurações de Email
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- UI Settings -->
+            <div class="tab-pane fade" id="ui" role="tabpanel">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent border-0">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-palette me-2"></i>Configurações de Interface
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="uiForm">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="default_theme" class="form-label">
+                                        <i class="fas fa-paint-brush me-1"></i> Tema Padrão
+                                    </label>
+                                    <select class="form-select setting-input" 
+                                            id="default_theme" 
+                                            name="default_theme"
+                                            data-original="{{ settings.default_theme or 'light' }}">
+                                        <option value="light" {% if settings.default_theme == 'light' %}selected{% endif %}>
+                                            <i class="fas fa-sun me-2"></i> Claro
+                                        </option>
+                                        <option value="dark" {% if settings.default_theme == 'dark' %}selected{% endif %}>
+                                            <i class="fas fa-moon me-2"></i> Escuro
+                                        </option>
+                                        <option value="blue" {% if settings.default_theme == 'blue' %}selected{% endif %}>
+                                            <i class="fas fa-tint me-2"></i> Azul
+                                        </option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="sidebar_color" class="form-label">
+                                        <i class="fas fa-columns me-1"></i> Cor da Barra Lateral
+                                    </label>
+                                    <select class="form-select setting-input" 
+                                            id="sidebar_color" 
+                                            name="sidebar_color"
+                                            data-original="{{ settings.sidebar_color or 'dark' }}">
+                                        <option value="dark" {% if settings.sidebar_color == 'dark' %}selected{% endif %}>
+                                            Escuro
+                                        </option>
+                                        <option value="light" {% if settings.sidebar_color == 'light' %}selected{% endif %}>
+                                            Claro
+                                        </option>
+                                        <option value="primary" {% if settings.sidebar_color == 'primary' %}selected{% endif %}>
+                                            Primária
+                                        </option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="navbar_color" class="form-label">
+                                        <i class="fas fa-bars me-1"></i> Cor da Barra Superior
+                                    </label>
+                                    <select class="form-select setting-input" 
+                                            id="navbar_color" 
+                                            name="navbar_color"
+                                            data-original="{{ settings.navbar_color or 'primary' }}">
+                                        <option value="primary" {% if settings.navbar_color == 'primary' %}selected{% endif %}>
+                                            Primária
+                                        </option>
+                                        <option value="dark" {% if settings.navbar_color == 'dark' %}selected{% endif %}>
+                                            Escuro
+                                        </option>
+                                        <option value="light" {% if settings.navbar_color == 'light' %}selected{% endif %}>
+                                            Clara
+                                        </option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="dashboard_layout" class="form-label">
+                                        <i class="fas fa-th-large me-1"></i> Layout do Dashboard
+                                    </label>
+                                    <select class="form-select setting-input" 
+                                            id="dashboard_layout" 
+                                            name="dashboard_layout"
+                                            data-original="{{ settings.dashboard_layout or 'standard' }}">
+                                        <option value="standard" {% if settings.dashboard_layout == 'standard' %}selected{% endif %}>
+                                            Padrão
+                                        </option>
+                                        <option value="compact" {% if settings.dashboard_layout == 'compact' %}selected{% endif %}>
+                                            Compacto
+                                        </option>
+                                        <option value="expanded" {% if settings.dashboard_layout == 'expanded' %}selected{% endif %}>
+                                            Expandido
+                                        </option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <h6 class="mb-3">Preferências de Exibição</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="show_avatars" 
+                                                       name="show_avatars"
+                                                       {% if settings.show_avatars != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.show_avatars != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="show_avatars">
+                                                    Mostrar avatares de usuários
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="show_animations" 
+                                                       name="show_animations"
+                                                       {% if settings.show_animations != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.show_animations != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="show_animations">
+                                                    Habilitar animações
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="compact_tables" 
+                                                       name="compact_tables"
+                                                       {% if settings.compact_tables == 'true' %}checked{% endif %}
+                                                       data-original="{{ settings.compact_tables or 'false' }}">
+                                                <label class="form-check-label" for="compact_tables">
+                                                    Tabelas compactas
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="show_tooltips" 
+                                                       name="show_tooltips"
+                                                       {% if settings.show_tooltips != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.show_tooltips != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="show_tooltips">
+                                                    Mostrar dicas de ferramentas
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Projects Settings -->
+            <div class="tab-pane fade" id="projects" role="tabpanel">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent border-0">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-project-diagram me-2"></i>Configurações de Projetos
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="projectsForm">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="default_project_status" class="form-label">
+                                        <i class="fas fa-flag me-1"></i> Status Padrão de Projetos
+                                    </label>
+                                    <select class="form-select setting-input" 
+                                            id="default_project_status" 
+                                            name="default_project_status"
+                                            data-original="{{ settings.default_project_status or 'planning' }}">
+                                        <option value="planning" {% if settings.default_project_status == 'planning' %}selected{% endif %}>
+                                            Planejamento
+                                        </option>
+                                        <option value="active" {% if settings.default_project_status == 'active' %}selected{% endif %}>
+                                            Ativo
+                                        </option>
+                                        <option value="on_hold" {% if settings.default_project_status == 'on_hold' %}selected{% endif %}>
+                                            Em Espera
+                                        </option>
+                                        <option value="completed" {% if settings.default_project_status == 'completed' %}selected{% endif %}>
+                                            Concluído
+                                        </option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="default_task_status" class="form-label">
+                                        <i class="fas fa-tasks me-1"></i> Status Padrão de Tarefas
+                                    </label>
+                                    <select class="form-select setting-input" 
+                                            id="default_task_status" 
+                                            name="default_task_status"
+                                            data-original="{{ settings.default_task_status or 'not_started' }}">
+                                        <option value="not_started" {% if settings.default_task_status == 'not_started' %}selected{% endif %}>
+                                            Não Iniciada
+                                        </option>
+                                        <option value="in_progress" {% if settings.default_task_status == 'in_progress' %}selected{% endif %}>
+                                            Em Progresso
+                                        </option>
+                                        <option value="completed" {% if settings.default_task_status == 'completed' %}selected{% endif %}>
+                                            Concluída
+                                        </option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="project_code_prefix" class="form-label">
+                                        <i class="fas fa-hashtag me-1"></i> Prefixo do Código do Projeto
+                                    </label>
+                                    <input type="text" 
+                                           class="form-control setting-input" 
+                                           id="project_code_prefix" 
+                                           name="project_code_prefix"
+                                           value="{{ settings.project_code_prefix or 'PROJ-' }}"
+                                           data-original="{{ settings.project_code_prefix or 'PROJ-' }}">
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="project_code_suffix_length" class="form-label">
+                                        <i class="fas fa-sort-numeric-up me-1"></i> Comprimento do Sufixo
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control setting-input" 
+                                           id="project_code_suffix_length" 
+                                           name="project_code_suffix_length"
+                                           min="3" 
+                                           max="8"
+                                           value="{{ settings.project_code_suffix_length or '4' }}"
+                                           data-original="{{ settings.project_code_suffix_length or '4' }}">
+                                    <div class="form-text">Número de dígitos no código do projeto</div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <h6 class="mb-3">Comportamento de Projetos</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="auto_generate_project_code" 
+                                                       name="auto_generate_project_code"
+                                                       {% if settings.auto_generate_project_code != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.auto_generate_project_code != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="auto_generate_project_code">
+                                                    Gerar código automaticamente
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="allow_project_archiving" 
+                                                       name="allow_project_archiving"
+                                                       {% if settings.allow_project_archiving != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.allow_project_archiving != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="allow_project_archiving">
+                                                    Permitir arquivamento de projetos
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="auto_close_completed_projects" 
+                                                       name="auto_close_completed_projects"
+                                                       {% if settings.auto_close_completed_projects == 'true' %}checked{% endif %}
+                                                       data-original="{{ settings.auto_close_completed_projects or 'false' }}">
+                                                <label class="form-check-label" for="auto_close_completed_projects">
+                                                    Fechar projetos completos automaticamente
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="enable_project_templates" 
+                                                       name="enable_project_templates"
+                                                       {% if settings.enable_project_templates == 'true' %}checked{% endif %}
+                                                       data-original="{{ settings.enable_project_templates or 'false' }}">
+                                                <label class="form-check-label" for="enable_project_templates">
+                                                    Habilitar templates de projetos
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="default_project_duration" class="form-label">
+                                        <i class="fas fa-calendar-alt me-1"></i> Duração Padrão (dias)
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control setting-input" 
+                                           id="default_project_duration" 
+                                           name="default_project_duration"
+                                           min="1" 
+                                           max="365"
+                                           value="{{ settings.default_project_duration or '90' }}"
+                                           data-original="{{ settings.default_project_duration or '90' }}">
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="max_active_projects_per_user" class="form-label">
+                                        <i class="fas fa-user-check me-1"></i> Máximo de Projetos Ativos por Usuário
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control setting-input" 
+                                           id="max_active_projects_per_user" 
+                                           name="max_active_projects_per_user"
+                                           min="1" 
+                                           max="50"
+                                           value="{{ settings.max_active_projects_per_user or '10' }}"
+                                           data-original="{{ settings.max_active_projects_per_user or '10' }}">
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Notifications Settings -->
+            <div class="tab-pane fade" id="notifications" role="tabpanel">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent border-0">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-bell me-2"></i>Configurações de Notificações
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="notificationsForm">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input setting-input" 
+                                               type="checkbox" 
+                                               role="switch"
+                                               id="email_notifications" 
+                                               name="email_notifications"
+                                               {% if settings.email_notifications != 'false' %}checked{% endif %}
+                                               data-original="{{ 'true' if settings.email_notifications != 'false' else 'false' }}">
+                                        <label class="form-check-label" for="email_notifications">
+                                            Habilitar notificações por email
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <h6 class="mb-3 mt-4">Tipos de Notificações</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="task_assignment_notify" 
+                                                       name="task_assignment_notify"
+                                                       {% if settings.task_assignment_notify != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.task_assignment_notify != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="task_assignment_notify">
+                                                    Atribuição de tarefas
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="task_completion_notify" 
+                                                       name="task_completion_notify"
+                                                       {% if settings.task_completion_notify != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.task_completion_notify != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="task_completion_notify">
+                                                    Conclusão de tarefas
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="project_update_notify" 
+                                                       name="project_update_notify"
+                                                       {% if settings.project_update_notify != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.project_update_notify != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="project_update_notify">
+                                                    Atualizações de projetos
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="risk_alert_notify" 
+                                                       name="risk_alert_notify"
+                                                       {% if settings.risk_alert_notify != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.risk_alert_notify != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="risk_alert_notify">
+                                                    Alertas de riscos
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="milestone_reminder_notify" 
+                                                       name="milestone_reminder_notify"
+                                                       {% if settings.milestone_reminder_notify != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.milestone_reminder_notify != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="milestone_reminder_notify">
+                                                    Lembretes de marcos
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="system_maintenance_notify" 
+                                                       name="system_maintenance_notify"
+                                                       {% if settings.system_maintenance_notify != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.system_maintenance_notify != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="system_maintenance_notify">
+                                                    Manutenção do sistema
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <h6 class="mb-3 mt-4">Configurações Avançadas</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="notification_digest_frequency" class="form-label">
+                                                Frequência do Resumo
+                                            </label>
+                                            <select class="form-select setting-input" 
+                                                    id="notification_digest_frequency" 
+                                                    name="notification_digest_frequency"
+                                                    data-original="{{ settings.notification_digest_frequency or 'daily' }}">
+                                                <option value="realtime" {% if settings.notification_digest_frequency == 'realtime' %}selected{% endif %}>
+                                                    Tempo real
+                                                </option>
+                                                <option value="hourly" {% if settings.notification_digest_frequency == 'hourly' %}selected{% endif %}>
+                                                    A cada hora
+                                                </option>
+                                                <option value="daily" {% if settings.notification_digest_frequency == 'daily' %}selected{% endif %}>
+                                                    Diário
+                                                </option>
+                                                <option value="weekly" {% if settings.notification_digest_frequency == 'weekly' %}selected{% endif %}>
+                                                    Semanal
+                                                </option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="notification_retention_days" class="form-label">
+                                                Retenção (dias)
+                                            </label>
+                                            <input type="number" 
+                                                   class="form-control setting-input" 
+                                                   id="notification_retention_days" 
+                                                   name="notification_retention_days"
+                                                   min="1" 
+                                                   max="365"
+                                                   value="{{ settings.notification_retention_days or '30' }}"
+                                                   data-original="{{ settings.notification_retention_days or '30' }}">
+                                            <div class="form-text">Dias para manter notificações</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input setting-input" 
+                                               type="checkbox" 
+                                               role="switch"
+                                               id="enable_push_notifications" 
+                                               name="enable_push_notifications"
+                                               {% if settings.enable_push_notifications == 'true' %}checked{% endif %}
+                                               data-original="{{ settings.enable_push_notifications or 'false' }}">
+                                        <label class="form-check-label" for="enable_push_notifications">
+                                            Habilitar notificações push
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Backup Settings -->
+            <div class="tab-pane fade" id="backup" role="tabpanel">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent border-0">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-database me-2"></i>Configurações de Backup
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="backupForm">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        <strong>Importante:</strong> Configure backups automáticos regularmente
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input setting-input" 
+                                               type="checkbox" 
+                                               role="switch"
+                                               id="backup_enabled" 
+                                               name="backup_enabled"
+                                               {% if settings.backup_enabled != 'false' %}checked{% endif %}
+                                               data-original="{{ 'true' if settings.backup_enabled != 'false' else 'false' }}">
+                                        <label class="form-check-label" for="backup_enabled">
+                                            Habilitar backups automáticos
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="backup_schedule" class="form-label">
+                                        <i class="fas fa-calendar me-1"></i> Agendamento (cron)
+                                    </label>
+                                    <input type="text" 
+                                           class="form-control setting-input" 
+                                           id="backup_schedule" 
+                                           name="backup_schedule"
+                                           value="{{ settings.backup_schedule or '0 2 * * *' }}"
+                                           data-original="{{ settings.backup_schedule or '0 2 * * *' }}">
+                                    <div class="form-text">Formato cron: minuto hora dia mês dia_semana</div>
+                                    <small class="text-muted">Exemplo: 0 2 * * * = Diário às 2:00 AM</small>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="backup_retention_days" class="form-label">
+                                        <i class="fas fa-history me-1"></i> Retenção (dias)
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control setting-input" 
+                                           id="backup_retention_days" 
+                                           name="backup_retention_days"
+                                           min="1" 
+                                           max="365"
+                                           value="{{ settings.backup_retention_days or '30' }}"
+                                           data-original="{{ settings.backup_retention_days or '30' }}">
+                                    <div class="form-text">Dias para manter backups</div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <h6 class="mb-3 mt-4">Itens para Backup</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="backup_database" 
+                                                       name="backup_database"
+                                                       {% if settings.backup_database != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.backup_database != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="backup_database">
+                                                    Banco de dados
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="backup_uploads" 
+                                                       name="backup_uploads"
+                                                       {% if settings.backup_uploads != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.backup_uploads != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="backup_uploads">
+                                                    Arquivos enviados
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="backup_logs" 
+                                                       name="backup_logs"
+                                                       {% if settings.backup_logs == 'true' %}checked{% endif %}
+                                                       data-original="{{ settings.backup_logs or 'false' }}">
+                                                <label class="form-check-label" for="backup_logs">
+                                                    Arquivos de log
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="backup_config" 
+                                                       name="backup_config"
+                                                       {% if settings.backup_config != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.backup_config != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="backup_config">
+                                                    Arquivos de configuração
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <h6 class="mb-3 mt-4">Configurações de Compactação</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="backup_compress" 
+                                                       name="backup_compress"
+                                                       {% if settings.backup_compress != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.backup_compress != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="backup_compress">
+                                                    Compactar backup
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="backup_compression_level" class="form-label">
+                                                Nível de Compressão
+                                            </label>
+                                            <select class="form-select setting-input" 
+                                                    id="backup_compression_level" 
+                                                    name="backup_compression_level"
+                                                    data-original="{{ settings.backup_compression_level or 'medium' }}">
+                                                <option value="low" {% if settings.backup_compression_level == 'low' %}selected{% endif %}>
+                                                    Baixo (rápido)
+                                                </option>
+                                                <option value="medium" {% if settings.backup_compression_level == 'medium' %}selected{% endif %}>
+                                                    Médio
+                                                </option>
+                                                <option value="high" {% if settings.backup_compression_level == 'high' %}selected{% endif %}>
+                                                    Alto (lento)
+                                                </option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <h6 class="mb-3 mt-4">Destino do Backup</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="backup_local_path" class="form-label">
+                                                Caminho Local
+                                            </label>
+                                            <input type="text" 
+                                                   class="form-control setting-input" 
+                                                   id="backup_local_path" 
+                                                   name="backup_local_path"
+                                                   value="{{ settings.backup_local_path or './backups' }}"
+                                                   data-original="{{ settings.backup_local_path or './backups' }}">
+                                            <div class="form-text">Pasta local para armazenar backups</div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="backup_remote_enabled" 
+                                                       name="backup_remote_enabled"
+                                                       {% if settings.backup_remote_enabled == 'true' %}checked{% endif %}
+                                                       data-original="{{ settings.backup_remote_enabled or 'false' }}">
+                                                <label class="form-check-label" for="backup_remote_enabled">
+                                                    Habilitar backup remoto
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12" id="remoteBackupSettings" 
+                                     style="{{ 'display: block;' if settings.backup_remote_enabled == 'true' else 'display: none;' }}">
+                                    <div class="card border mt-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title">Configurações de Backup Remoto</h6>
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <label for="backup_remote_type" class="form-label">
+                                                        Tipo de Serviço
+                                                    </label>
+                                                    <select class="form-select setting-input" 
+                                                            id="backup_remote_type" 
+                                                            name="backup_remote_type"
+                                                            data-original="{{ settings.backup_remote_type or 's3' }}">
+                                                        <option value="s3" {% if settings.backup_remote_type == 's3' %}selected{% endif %}>
+                                                            Amazon S3
+                                                        </option>
+                                                        <option value="dropbox" {% if settings.backup_remote_type == 'dropbox' %}selected{% endif %}>
+                                                            Dropbox
+                                                        </option>
+                                                        <option value="ftp" {% if settings.backup_remote_type == 'ftp' %}selected{% endif %}>
+                                                            FTP/SFTP
+                                                        </option>
+                                                        <option value="google_drive" {% if settings.backup_remote_type == 'google_drive' %}selected{% endif %}>
+                                                            Google Drive
+                                                        </option>
+                                                    </select>
+                                                </div>
+                                                
+                                                <div class="col-md-6">
+                                                    <label for="backup_remote_path" class="form-label">
+                                                        Caminho Remoto
+                                                    </label>
+                                                    <input type="text" 
+                                                           class="form-control setting-input" 
+                                                           id="backup_remote_path" 
+                                                           name="backup_remote_path"
+                                                           value="{{ settings.backup_remote_path or '' }}"
+                                                           data-original="{{ settings.backup_remote_path or '' }}">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Advanced Settings -->
+            <div class="tab-pane fade" id="advanced" role="tabpanel">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent border-0">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-code me-2"></i>Configurações Avançadas
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Atenção:</strong> Estas configurações são para uso avançado. Alterações incorretas podem causar problemas no sistema.
+                        </div>
+                        
+                        <form id="advancedForm">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <h6 class="mb-3">Configurações de Cache</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="cache_type" class="form-label">
+                                                Tipo de Cache
+                                            </label>
+                                            <select class="form-select setting-input" 
+                                                    id="cache_type" 
+                                                    name="cache_type"
+                                                    data-original="{{ settings.cache_type or 'simple' }}">
+                                                <option value="simple" {% if settings.cache_type == 'simple' %}selected{% endif %}>
+                                                    Simples (memória)
+                                                </option>
+                                                <option value="redis" {% if settings.cache_type == 'redis' %}selected{% endif %}>
+                                                    Redis
+                                                </option>
+                                                <option value="filesystem" {% if settings.cache_type == 'filesystem' %}selected{% endif %}>
+                                                    Sistema de arquivos
+                                                </option>
+                                                <option value="null" {% if settings.cache_type == 'null' %}selected{% endif %}>
+                                                    Desabilitado
+                                                </option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="cache_default_timeout" class="form-label">
+                                                Timeout Padrão (segundos)
+                                            </label>
+                                            <input type="number" 
+                                                   class="form-control setting-input" 
+                                                   id="cache_default_timeout" 
+                                                   name="cache_default_timeout"
+                                                   min="1" 
+                                                   max="86400"
+                                                   value="{{ settings.cache_default_timeout or '300' }}"
+                                                   data-original="{{ settings.cache_default_timeout or '300' }}">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <h6 class="mb-3 mt-4">Configurações de Log</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="log_level" class="form-label">
+                                                Nível de Log
+                                            </label>
+                                            <select class="form-select setting-input" 
+                                                    id="log_level" 
+                                                    name="log_level"
+                                                    data-original="{{ settings.log_level or 'INFO' }}">
+                                                <option value="DEBUG" {% if settings.log_level == 'DEBUG' %}selected{% endif %}>
+                                                    DEBUG
+                                                </option>
+                                                <option value="INFO" {% if settings.log_level == 'INFO' %}selected{% endif %}>
+                                                    INFO
+                                                </option>
+                                                <option value="WARNING" {% if settings.log_level == 'WARNING' %}selected{% endif %}>
+                                                    WARNING
+                                                </option>
+                                                <option value="ERROR" {% if settings.log_level == 'ERROR' %}selected{% endif %}>
+                                                    ERROR
+                                                </option>
+                                                <option value="CRITICAL" {% if settings.log_level == 'CRITICAL' %}selected{% endif %}>
+                                                    CRITICAL
+                                                </option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="log_max_size" class="form-label">
+                                                Tamanho Máximo por Arquivo (MB)
+                                            </label>
+                                            <input type="number" 
+                                                   class="form-control setting-input" 
+                                                   id="log_max_size" 
+                                                   name="log_max_size"
+                                                   min="1" 
+                                                   max="1000"
+                                                   value="{{ settings.log_max_size or '10' }}"
+                                                   data-original="{{ settings.log_max_size or '10' }}">
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="log_backup_count" class="form-label">
+                                                Número de Backups
+                                            </label>
+                                            <input type="number" 
+                                                   class="form-control setting-input" 
+                                                   id="log_backup_count" 
+                                                   name="log_backup_count"
+                                                   min="1" 
+                                                   max="100"
+                                                   value="{{ settings.log_backup_count or '10' }}"
+                                                   data-original="{{ settings.log_backup_count or '10' }}">
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="log_enable_rotation" 
+                                                       name="log_enable_rotation"
+                                                       {% if settings.log_enable_rotation != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.log_enable_rotation != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="log_enable_rotation">
+                                                    Habilitar rotação de logs
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <h6 class="mb-3 mt-4">Configurações de API</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="api_enabled" 
+                                                       name="api_enabled"
+                                                       {% if settings.api_enabled != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.api_enabled != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="api_enabled">
+                                                    Habilitar API REST
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="api_require_auth" 
+                                                       name="api_require_auth"
+                                                       {% if settings.api_require_auth != 'false' %}checked{% endif %}
+                                                       data-original="{{ 'true' if settings.api_require_auth != 'false' else 'false' }}">
+                                                <label class="form-check-label" for="api_require_auth">
+                                                    Requer autenticação na API
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="api_rate_limit" class="form-label">
+                                                Limite de Requisições
+                                            </label>
+                                            <input type="text" 
+                                                   class="form-control setting-input" 
+                                                   id="api_rate_limit" 
+                                                   name="api_rate_limit"
+                                                   value="{{ settings.api_rate_limit or '100 per hour' }}"
+                                                   data-original="{{ settings.api_rate_limit or '100 per hour' }}">
+                                            <div class="form-text">Exemplo: "100 per hour"</div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="api_version" class="form-label">
+                                                Versão da API
+                                            </label>
+                                            <input type="text" 
+                                                   class="form-control setting-input" 
+                                                   id="api_version" 
+                                                   name="api_version"
+                                                   value="{{ settings.api_version or 'v1' }}"
+                                                   data-original="{{ settings.api_version or 'v1' }}">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <h6 class="mb-3 mt-4">Configurações de Manutenção</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input setting-input" 
+                                                       type="checkbox" 
+                                                       role="switch"
+                                                       id="maintenance_mode" 
+                                                       name="maintenance_mode"
+                                                       {% if settings.maintenance_mode == 'true' %}checked{% endif %}
+                                                       data-original="{{ settings.maintenance_mode or 'false' }}">
+                                                <label class="form-check-label" for="maintenance_mode">
+                                                    Modo de Manutenção
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="maintenance_message" class="form-label">
+                                                Mensagem de Manutenção
+                                            </label>
+                                            <textarea class="form-control setting-input" 
+                                                      id="maintenance_message" 
+                                                      name="maintenance_message"
+                                                      rows="2"
+                                                      data-original="{{ settings.maintenance_message or '' }}">{{ settings.maintenance_message or '' }}</textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <button type="button" class="btn btn-outline-danger" onclick="resetToDefaults()">
+                                        <i class="fas fa-undo me-1"></i> Restaurar Padrões
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+$(document).ready(function() {
+    // Track changes
+    initializeChangeTracking();
+    
+    // Show remote backup settings when enabled
+    $('#backup_remote_enabled').on('change', function() {
+        if ($(this).is(':checked')) {
+            $('#remoteBackupSettings').slideDown();
+        } else {
+            $('#remoteBackupSettings').slideUp();
+        }
+    });
+    
+    // Password visibility toggle
+    window.togglePassword = function(fieldId) {
+        const field = $('#' + fieldId);
+        const type = field.attr('type') === 'password' ? 'text' : 'password';
+        field.attr('type', type);
+        field.siblings('button').find('i').toggleClass('fa-eye fa-eye-slash');
+    };
+});
+
+function initializeChangeTracking() {
+    // Initialize modified count
+    updateModifiedCount();
+    
+    // Track input changes
+    $('.setting-input').on('input change', function() {
+        const currentValue = $(this).is(':checkbox') ? $(this).is(':checked').toString() : $(this).val();
+        const originalValue = $(this).data('original');
+        
+        if (currentValue !== originalValue) {
+            $(this).addClass('is-modified');
+        } else {
+            $(this).removeClass('is-modified');
+        }
+        
+        updateModifiedCount();
+    });
+}
+
+function updateModifiedCount() {
+    const modifiedCount = $('.setting-input.is-modified').length;
+    $('#modifiedCount').text(modifiedCount);
+    
+    if (modifiedCount > 0) {
+        $('#modifiedCount').removeClass('bg-info').addClass('bg-warning');
+    } else {
+        $('#modifiedCount').removeClass('bg-warning').addClass('bg-info');
+    }
+}
+
+function saveSettings() {
+    const modifiedCount = $('.setting-input.is-modified').length;
+    
+    if (modifiedCount === 0) {
+        showToast('Nenhuma alteração para salvar', 'info');
+        return;
+    }
+    
+    if (!confirm(`Salvar ${modifiedCount} configuração(ões) alterada(s)?`)) {
+        return;
+    }
+    
+    // Collect all settings
+    const settings = {};
+    $('.setting-input').each(function() {
+        const name = $(this).attr('name');
+        let value = $(this).is(':checkbox') ? $(this).is(':checked').toString() : $(this).val();
+        
+        // Handle empty passwords (don't send if unchanged)
+        if (name === 'smtp_password' && value === '' && !$(this).hasClass('is-modified')) {
+            return;
+        }
+        
+        settings[name] = value;
+    });
+    
+    // Show loading
+    $('button:contains("Salvar Configurações")').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> Salvando...');
+    
+    // Send to server
+    $.ajax({
+        url: '{{ url_for("admin.system_settings") }}',
+        method: 'POST',
+        data: settings,
+        headers: { 'X-CSRFToken': getCSRFToken() },
+        success: function(response) {
+            if (response.success) {
+                showToast('Configurações salvas com sucesso', 'success');
+                
+                // Update original values
+                $('.setting-input').each(function() {
+                    const currentValue = $(this).is(':checkbox') ? $(this).is(':checked').toString() : $(this).val();
+                    $(this).data('original', currentValue).removeClass('is-modified');
+                });
+                
+                updateModifiedCount();
+                
+                // Reload page to apply some settings
+                setTimeout(() => {
+                    location.reload();
+                }, 1000);
+            } else {
+                showToast(response.message || 'Erro ao salvar configurações', 'danger');
+            }
+        },
+        error: function(xhr) {
+            showToast('Erro ao salvar configurações: ' + xhr.responseText, 'danger');
+        },
+        complete: function() {
+            // Restore button
+            $('button:contains("Salvar Configurações")').prop('disabled', false).html('<i class="fas fa-save me-1"></i> Salvar Configurações');
+        }
+    });
+}
+
+function testEmailSettings() {
+    const email = prompt('Digite um email para teste:', '{{ current_user.email }}');
+    
+    if (!email) {
+        return;
+    }
+    
+    if (!confirm(`Enviar email de teste para ${email}?`)) {
+        return;
+    }
+    
+    const settings = {
+        smtp_server: $('#smtp_server').val(),
+        smtp_port: $('#smtp_port').val(),
+        smtp_username: $('#smtp_username').val(),
+        smtp_password: $('#smtp_password').val(),
+        smtp_use_tls: $('#smtp_use_tls').is(':checked'),
+        smtp_use_ssl: $('#smtp_use_ssl').is(':checked'),
+        smtp_from_name: $('#smtp_from_name').val(),
+        smtp_from_email: $('#smtp_from_email').val(),
+        test_email: email
+    };
+    
+    $.ajax({
+        url: '/admin/settings/test-email',
+        method: 'POST',
+        data: settings,
+        headers: { 'X-CSRFToken': getCSRFToken() },
+        success: function(response) {
+            if (response.success) {
+                showToast('Email de teste enviado com sucesso', 'success');
+            } else {
+                showToast('Erro ao enviar email: ' + response.message, 'danger');
+            }
+        },
+        error: function() {
+            showToast('Erro ao testar configurações de email', 'danger');
+        }
+    });
+}
+
+function resetToDefaults() {
+    if (!confirm('ATENÇÃO: Esta ação redefinirá todas as configurações para os valores padrão.\n\nDeseja continuar?')) {
+        return;
+    }
+    
+    $.ajax({
+        url: '/admin/settings/reset',
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCSRFToken() },
+        success: function(response) {
+            if (response.success) {
+                showToast('Configurações redefinidas para padrão', 'success');
+                setTimeout(() => {
+                    location.reload();
+                }, 1500);
+            } else {
+                showToast('Erro ao redefinir configurações', 'danger');
+            }
+        },
+        error: function() {
+            showToast('Erro ao redefinir configurações', 'danger');
+        }
+    });
+}
+
+function showToast(message, type = 'info') {
+    const toastId = 'toast-' + Date.now();
+    const toastHtml = `
+        <div id="${toastId}" class="toast align-items-center text-white bg-${type} border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'} me-2"></i>
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    `;
+    
+    if (!$('#toastContainer').length) {
+        $('body').append('<div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3"></div>');
+    }
+    
+    $('#toastContainer').append(toastHtml);
+    
+    const toastElement = $(`#${toastId}`);
+    const toast = new bootstrap.Toast(toastElement, {
+        autohide: true,
+        delay: 3000
+    });
+    toast.show();
+    
+    toastElement.on('hidden.bs.toast', function () {
+        $(this).remove();
+    });
+}
+</script>
+
+<style>
+/* Settings specific styles */
+.setting-input.is-modified {
+    border-color: #ffc107;
+    background-color: rgba(255, 193, 7, 0.05);
+}
+
+.setting-input.is-modified:focus {
+    border-color: #ffc107;
+    box-shadow: 0 0 0 0.25rem rgba(255, 193, 7, 0.25);
+}
+
+/* Tab navigation */
+#settingsNav .list-group-item {
+    border: none;
+    border-left: 3px solid transparent;
+    padding: 0.75rem 1rem;
+    transition: all 0.3s ease;
+}
+
+#settingsNav .list-group-item:hover {
+    background-color: rgba(13, 110, 253, 0.05);
+    border-left-color: #dee2e6;
+}
+
+#settingsNav .list-group-item.active {
+    background-color: rgba(13, 110, 253, 0.1);
+    border-left-color: #0d6efd;
+    color: #0d6efd;
+    font-weight: 500;
+}
+
+/* Form styling */
+.form-label {
+    font-weight: 500;
+    color: #495057;
+}
+
+.form-text {
+    font-size: 0.875rem;
+}
+
+/* Switch styling */
+.form-switch .form-check-input {
+    width: 2.5em;
+    height: 1.25em;
+    cursor: pointer;
+}
+
+.form-switch .form-check-input:checked {
+    background-color: #198754;
+    border-color: #198754;
+}
+
+/* Card styling */
+.card {
+    border: none;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+.card-header {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    padding: 1rem 1.25rem;
+}
+
+.card-body {
+    padding: 1.25rem;
+}
+
+/* Alert styling */
+.alert {
+    border: none;
+    border-left: 4px solid;
+}
+
+.alert-info { border-left-color: #0dcaf0; }
+.alert-warning { border-left-color: #ffc107; }
+.alert-danger { border-left-color: #dc3545; }
+.alert-success { border-left-color: #198754; }
+
+/* Badge styling */
+.badge {
+    font-weight: 500;
+    padding: 0.35em 0.65em;
+}
+
+/* Dark theme adjustments */
+[data-bs-theme="dark"] .card {
+    background-color: #2d3338;
+}
+
+[data-bs-theme="dark"] .card-header {
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-bs-theme="dark"] .form-label {
+    color: #dee2e6;
+}
+
+[data-bs-theme="dark"] #settingsNav .list-group-item {
+    background-color: transparent;
+    color: #dee2e6;
+}
+
+[data-bs-theme="dark"] #settingsNav .list-group-item:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+[data-bs-theme="dark"] #settingsNav .list-group-item.active {
+    background-color: rgba(13, 110, 253, 0.2);
+    color: #6ea8fe;
+}
+
+[data-bs-theme="dark"] .setting-input.is-modified {
+    background-color: rgba(255, 193, 7, 0.1);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .card-body {
+        padding: 1rem;
+    }
+    
+    #settingsNav {
+        margin-bottom: 1rem;
+    }
+}
+</style>
+{% endblock %}

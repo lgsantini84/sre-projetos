@@ -1,0 +1,44 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Erro Interno - Administração{% endblock %}
+
+{% block page_title %}Erro 500{% endblock %}
+{% block page_subtitle %}Erro Interno do Servidor{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="admin-card text-center py-5">
+            <i class="fas fa-exclamation-triangle fa-5x text-danger mb-4"></i>
+            <h1 class="display-4 mb-3">500</h1>
+            <h3 class="mb-3">Erro Interno do Servidor</h3>
+            <p class="text-muted mb-4">
+                Ocorreu um erro inesperado no servidor.<br>
+                Nossa equipe foi notificada e está trabalhando para resolver o problema.
+            </p>
+
+            {% if error_details %}
+            <div class="alert alert-danger text-start mb-4">
+                <h6><i class="fas fa-bug me-2"></i>Detalhes Técnicos:</h6>
+                <pre class="mb-0"><code>{{ error_details }}</code></pre>
+            </div>
+            {% endif %}
+
+            <div>
+                <a href="{{ url_for('admin.index') }}" class="btn btn-admin btn-admin-primary">
+                    <i class="fas fa-home me-2"></i>Voltar ao Dashboard
+                </a>
+                <button onclick="location.reload()" class="btn btn-admin btn-admin-secondary">
+                    <i class="fas fa-sync me-2"></i>Tentar Novamente
+                </button>
+            </div>
+
+            <div class="mt-4">
+                <small class="text-muted">
+                    Se o problema persistir, entre em contato com o suporte: admin@example.com
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

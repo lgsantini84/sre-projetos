@@ -1,0 +1,408 @@
+{% extends "base.html" %}
+
+{% block title %}Relatório Executivo - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('reports.list_reports') }}">Relatórios</a></li>
+<li class="breadcrumb-item active">Executivo</li>
+{% endblock %}
+
+{% block page_title %}Relatório Executivo{% endblock %}
+{% block page_description %}Visão geral e indicadores chave de desempenho dos projetos{% endblock %}
+
+{% block page_actions %}
+<button type="button" class="btn btn-primary" onclick="exportPDF()">
+    <i class="fas fa-file-pdf me-2"></i>Exportar PDF
+</button>
+<button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+    <i class="fas fa-print me-2"></i>Imprimir
+</button>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+@media print {
+    .no-print { display: none !important; }
+    .card { page-break-inside: avoid; }
+}
+
+.kpi-card {
+    border-left: 4px solid;
+    transition: all 0.3s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+.chart-container {
+    position: relative;
+    height: 300px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Report Header -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h4 class="mb-2">Relatório Executivo - {{ current_date.strftime('%B %Y')|title }}</h4>
+                        <p class="text-muted mb-0">Período: {{ period_start.strftime('%d/%m/%Y') }} até {{ period_end.strftime('%d/%m/%Y') }}</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="changePeriod('week')">Semana</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary active" onclick="changePeriod('month')">Mês</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="changePeriod('quarter')">Trimestre</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="changePeriod('year')">Ano</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- KPIs -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card kpi-card" style="border-left-color: #007bff;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Projetos Ativos</h6>
+                        <h2 class="mb-0">{{ kpi.active_projects }}</h2>
+                        <small class="text-success">
+                            <i class="fas fa-arrow-up"></i> {{ kpi.project_growth }}% vs período anterior
+                        </small>
+                    </div>
+                    <div>
+                        <i class="fas fa-project-diagram fa-3x text-primary opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card kpi-card" style="border-left-color: #28a745;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Taxa de Conclusão</h6>
+                        <h2 class="mb-0">{{ kpi.completion_rate }}%</h2>
+                        <small class="text-success">
+                            <i class="fas fa-arrow-up"></i> {{ kpi.completion_growth }}% vs período anterior
+                        </small>
+                    </div>
+                    <div>
+                        <i class="fas fa-check-circle fa-3x text-success opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card kpi-card" style="border-left-color: #ffc107;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Budget Utilizado</h6>
+                        <h2 class="mb-0">{{ kpi.budget_used }}%</h2>
+                        <small class="text-warning">
+                            <i class="fas fa-minus"></i> No prazo
+                        </small>
+                    </div>
+                    <div>
+                        <i class="fas fa-dollar-sign fa-3x text-warning opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card kpi-card" style="border-left-color: #dc3545;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Tarefas Atrasadas</h6>
+                        <h2 class="mb-0">{{ kpi.overdue_tasks }}</h2>
+                        <small class="text-danger">
+                            <i class="fas fa-arrow-down"></i> Requer atenção
+                        </small>
+                    </div>
+                    <div>
+                        <i class="fas fa-exclamation-triangle fa-3x text-danger opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Progresso de Projetos</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="projectProgressChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Status dos Projetos</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="projectStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Tarefas por Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="tasksStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-coins me-2"></i>Budget vs Realizado</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="budgetChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Projects Table -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-trophy me-2"></i>Top Projetos por Performance</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Projeto</th>
+                                <th>Gerente</th>
+                                <th>Progresso</th>
+                                <th>Budget</th>
+                                <th>Prazo</th>
+                                <th>Score</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for project in top_projects %}
+                            <tr>
+                                <td>
+                                    <strong>{{ project.name }}</strong><br>
+                                    <small class="text-muted">{{ project.category }}</small>
+                                </td>
+                                <td>{{ project.manager }}</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-{{ project.progress >= 75 and 'success' or (project.progress >= 50 and 'warning' or 'danger') }}"
+                                             style="width: {{ project.progress }}%;">
+                                            {{ project.progress }}%
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ project.budget_used }}%</td>
+                                <td>
+                                    <span class="badge bg-{{ project.on_schedule and 'success' or 'danger' }}">
+                                        {{ project.on_schedule and 'No Prazo' or 'Atrasado' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <strong class="me-2">{{ project.score }}</strong>
+                                        {% for i in range(5) %}
+                                        <i class="fas fa-star text-{{ i < (project.score / 20)|round|int and 'warning' or 'muted' }}"></i>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Issues and Risks -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="fas fa-exclamation-circle me-2"></i>Principais Riscos</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for risk in top_risks %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ risk.title }}</strong><br>
+                            <small class="text-muted">{{ risk.project }}</small>
+                        </div>
+                        <span class="badge bg-danger">{{ risk.severity }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-flag me-2"></i>Ações Requeridas</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for action in required_actions %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ action.title }}</strong><br>
+                            <small class="text-muted">{{ action.project }} - Prazo: {{ action.deadline }}</small>
+                        </div>
+                        <span class="badge bg-warning">{{ action.priority }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Project Progress Chart
+const projectProgressCtx = document.getElementById('projectProgressChart').getContext('2d');
+new Chart(projectProgressCtx, {
+    type: 'line',
+    data: {
+        labels: {{ chart_data.progress_labels|tojson }},
+        datasets: [{
+            label: 'Progresso Médio (%)',
+            data: {{ chart_data.progress_data|tojson }},
+            borderColor: '#007bff',
+            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: true },
+            tooltip: { mode: 'index', intersect: false }
+        }
+    }
+});
+
+// Project Status Chart
+const projectStatusCtx = document.getElementById('projectStatusChart').getContext('2d');
+new Chart(projectStatusCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Em Andamento', 'Concluídos', 'Atrasados', 'Planejamento'],
+        datasets: [{
+            data: {{ chart_data.status_data|tojson }},
+            backgroundColor: ['#007bff', '#28a745', '#dc3545', '#ffc107']
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } }
+    }
+});
+
+// Tasks Status Chart
+const tasksStatusCtx = document.getElementById('tasksStatusChart').getContext('2d');
+new Chart(tasksStatusCtx, {
+    type: 'bar',
+    data: {
+        labels: ['A Fazer', 'Em Andamento', 'Revisão', 'Concluído'],
+        datasets: [{
+            label: 'Tarefas',
+            data: {{ chart_data.tasks_data|tojson }},
+            backgroundColor: ['#6c757d', '#007bff', '#ffc107', '#28a745']
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+
+// Budget Chart
+const budgetCtx = document.getElementById('budgetChart').getContext('2d');
+new Chart(budgetCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ chart_data.budget_labels|tojson }},
+        datasets: [{
+            label: 'Orçado',
+            data: {{ chart_data.budget_planned|tojson }},
+            backgroundColor: '#007bff'
+        }, {
+            label: 'Realizado',
+            data: {{ chart_data.budget_actual|tojson }},
+            backgroundColor: '#28a745'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+
+function exportPDF() {
+    window.print();
+}
+
+function changePeriod(period) {
+    window.location.href = `?period=${period}`;
+}
+</script>
+{% endblock %}

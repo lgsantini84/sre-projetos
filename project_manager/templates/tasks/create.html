@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+{% block title %}Nova Tarefa - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('tasks.list_tasks') }}">Tarefas</a></li>
+<li class="breadcrumb-item active">Nova Tarefa</li>
+{% endblock %}
+
+{% block page_title %}Criar Nova Tarefa{% endblock %}
+{% block page_description %}Adicione uma nova tarefa ao projeto{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        <form method="POST" action="{{ url_for('tasks.create_task') }}" id="createTaskForm">
+            {{ form.hidden_tag() }}
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-tasks me-2"></i>Informações da Tarefa
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <!-- Basic Information -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-info-circle me-2 text-primary"></i>Informações Básicas
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                {{ form.name.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.name(class="form-control form-control-lg" + (" is-invalid" if form.name.errors else ""), placeholder="Nome da tarefa", autofocus=True) }}
+                                {% if form.name.errors %}
+                                    <div class="invalid-feedback">{{ form.name.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                {{ form.code.label(class="form-label fw-bold") }}
+                                {{ form.code(class="form-control" + (" is-invalid" if form.code.errors else ""), placeholder="TSK-001", readonly=True) }}
+                                <small class="text-muted">Gerado automaticamente</small>
+                                {% if form.code.errors %}
+                                    <div class="invalid-feedback">{{ form.code.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.description.label(class="form-label fw-bold") }}
+                            {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows=5, placeholder="Descreva a tarefa em detalhes...") }}
+                            {% if form.description.errors %}
+                                <div class="invalid-feedback">{{ form.description.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Project Assignment -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-project-diagram me-2 text-primary"></i>Projeto e Atribuição
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.project_id.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.project_id(class="form-select select2" + (" is-invalid" if form.project_id.errors else "")) }}
+                                {% if form.project_id.errors %}
+                                    <div class="invalid-feedback">{{ form.project_id.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                {{ form.assigned_to_id.label(class="form-label fw-bold") }}
+                                {{ form.assigned_to_id(class="form-select select2" + (" is-invalid" if form.assigned_to_id.errors else "")) }}
+                                <small class="text-muted">Opcional - pode ser atribuído depois</small>
+                                {% if form.assigned_to_id.errors %}
+                                    <div class="invalid-feedback">{{ form.assigned_to_id.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.parent_task_id.label(class="form-label fw-bold") }}
+                                {{ form.parent_task_id(class="form-select select2" + (" is-invalid" if form.parent_task_id.errors else "")) }}
+                                <small class="text-muted">Criar como subtarefa</small>
+                                {% if form.parent_task_id.errors %}
+                                    <div class="invalid-feedback">{{ form.parent_task_id.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Status and Priority -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-flag me-2 text-primary"></i>Status e Prioridade
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                {{ form.status.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.status(class="form-select" + (" is-invalid" if form.status.errors else "")) }}
+                                {% if form.status.errors %}
+                                    <div class="invalid-feedback">{{ form.status.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                {{ form.priority.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.priority(class="form-select" + (" is-invalid" if form.priority.errors else "")) }}
+                                {% if form.priority.errors %}
+                                    <div class="invalid-feedback">{{ form.priority.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                {{ form.progress.label(class="form-label fw-bold") }}
+                                {{ form.progress(class="form-range", value=0, min=0, max=100, step=5) }}
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">0%</small>
+                                    <small class="fw-bold" id="progressValue">0%</small>
+                                    <small class="text-muted">100%</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dates and Estimation -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-calendar-alt me-2 text-primary"></i>Datas e Estimativas
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.planned_start_date.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.planned_start_date(class="form-control" + (" is-invalid" if form.planned_start_date.errors else ""), type="date") }}
+                                {% if form.planned_start_date.errors %}
+                                    <div class="invalid-feedback">{{ form.planned_start_date.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                {{ form.planned_end_date.label(class="form-label fw-bold") }}
+                                <span class="text-danger">*</span>
+                                {{ form.planned_end_date(class="form-control" + (" is-invalid" if form.planned_end_date.errors else ""), type="date") }}
+                                {% if form.planned_end_date.errors %}
+                                    <div class="invalid-feedback">{{ form.planned_end_date.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.estimated_hours.label(class="form-label fw-bold") }}
+                                <div class="input-group">
+                                    {{ form.estimated_hours(class="form-control" + (" is-invalid" if form.estimated_hours.errors else ""), placeholder="0", step="0.5") }}
+                                    <span class="input-group-text">horas</span>
+                                </div>
+                                {% if form.estimated_hours.errors %}
+                                    <div class="invalid-feedback">{{ form.estimated_hours.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                {{ form.estimated_cost.label(class="form-label fw-bold") }}
+                                <div class="input-group">
+                                    <span class="input-group-text">R$</span>
+                                    {{ form.estimated_cost(class="form-control" + (" is-invalid" if form.estimated_cost.errors else ""), placeholder="0.00", step="0.01") }}
+                                </div>
+                                {% if form.estimated_cost.errors %}
+                                    <div class="invalid-feedback">{{ form.estimated_cost.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Additional Settings -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-cog me-2 text-primary"></i>Configurações Adicionais
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.category.label(class="form-label fw-bold") }}
+                                {{ form.category(class="form-select" + (" is-invalid" if form.category.errors else "")) }}
+                                {% if form.category.errors %}
+                                    <div class="invalid-feedback">{{ form.category.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                {{ form.tags.label(class="form-label fw-bold") }}
+                                {{ form.tags(class="form-control" + (" is-invalid" if form.tags.errors else ""), placeholder="backend, api, authentication") }}
+                                <small class="text-muted">Separe as tags por vírgula</small>
+                                {% if form.tags.errors %}
+                                    <div class="invalid-feedback">{{ form.tags.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <div class="form-check form-switch">
+                                    {{ form.is_milestone(class="form-check-input") }}
+                                    {{ form.is_milestone.label(class="form-check-label fw-bold") }}
+                                    <small class="text-muted d-block">Marcos são pontos importantes do projeto</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-12 mb-3">
+                                <div class="form-check form-switch">
+                                    {{ form.is_billable(class="form-check-input") }}
+                                    {{ form.is_billable.label(class="form-check-label fw-bold") }}
+                                    <small class="text-muted d-block">Tarefas faturáveis são cobradas do cliente</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dependencies -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-link me-2 text-primary"></i>Dependências
+                        </h6>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Tarefas Predecessoras</label>
+                            <select class="form-select select2" name="dependencies" multiple>
+                                {% for task in available_tasks %}
+                                <option value="{{ task.id }}">{{ task.code }} - {{ task.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">Esta tarefa só pode começar após as tarefas selecionadas</small>
+                        </div>
+                    </div>
+
+                    <!-- Checklist -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-check-square me-2 text-primary"></i>Checklist (Opcional)
+                        </h6>
+
+                        <div id="checklistItems">
+                            <div class="input-group mb-2 checklist-item">
+                                <input type="text" class="form-control" name="checklist_item[]" placeholder="Item do checklist">
+                                <button class="btn btn-outline-danger remove-checklist" type="button">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="addChecklistItem">
+                            <i class="fas fa-plus me-1"></i>Adicionar Item
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-light py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-2"></i>Cancelar
+                        </a>
+
+                        <div>
+                            <button type="submit" name="action" value="save" class="btn btn-primary px-4">
+                                <i class="fas fa-save me-2"></i>Criar Tarefa
+                            </button>
+                            <button type="submit" name="action" value="save_and_new" class="btn btn-success px-4">
+                                <i class="fas fa-plus me-2"></i>Criar e Adicionar Nova
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Quick Tips -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-info text-white py-2">
+                <h6 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Dicas Rápidas</h6>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li>Use nomes descritivos e claros para as tarefas</li>
+                    <li>Defina estimativas realistas de tempo e custo</li>
+                    <li>Atribua tarefas aos membros apropriados da equipe</li>
+                    <li>Use tags para facilitar a busca e organização</li>
+                    <li>Configure dependências para tarefas sequenciais</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Initialize Select2
+    $('.select2').select2({
+        theme: 'bootstrap-5',
+        width: '100%',
+        placeholder: 'Selecione...',
+        allowClear: true
+    });
+
+    // Progress slider
+    $('#progress').on('input', function() {
+        $('#progressValue').text($(this).val() + '%');
+    });
+
+    // Date validation
+    $('#planned_start_date, #planned_end_date').on('change', function() {
+        const startDate = new Date($('#planned_start_date').val());
+        const endDate = new Date($('#planned_end_date').val());
+
+        if (startDate && endDate && startDate > endDate) {
+            toastr.warning('A data de início não pode ser posterior à data de término');
+        }
+    });
+
+    // Checklist management
+    $('#addChecklistItem').click(function() {
+        const item = `
+            <div class="input-group mb-2 checklist-item">
+                <input type="text" class="form-control" name="checklist_item[]" placeholder="Item do checklist">
+                <button class="btn btn-outline-danger remove-checklist" type="button">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        `;
+        $('#checklistItems').append(item);
+    });
+
+    $(document).on('click', '.remove-checklist', function() {
+        if ($('.checklist-item').length > 1) {
+            $(this).closest('.checklist-item').remove();
+        } else {
+            toastr.warning('Deve haver pelo menos um item');
+        }
+    });
+
+    // Form validation
+    $('#createTaskForm').on('submit', function(e) {
+        let isValid = true;
+        const requiredFields = ['name', 'project_id', 'status', 'priority', 'planned_start_date', 'planned_end_date'];
+
+        requiredFields.forEach(function(field) {
+            const input = $(`[name="${field}"]`);
+            if (!input.val()) {
+                input.addClass('is-invalid');
+                isValid = false;
+            } else {
+                input.removeClass('is-invalid');
+            }
+        });
+
+        if (!isValid) {
+            e.preventDefault();
+            toastr.error('Por favor, preencha todos os campos obrigatórios');
+            $('html, body').animate({
+                scrollTop: $('.is-invalid:first').offset().top - 100
+            }, 500);
+            return false;
+        }
+    });
+
+    // Auto-fill code based on project
+    $('#project_id').on('change', function() {
+        const projectId = $(this).val();
+        if (projectId) {
+            $.ajax({
+                url: `/api/projects/${projectId}/next-task-code`,
+                success: function(data) {
+                    $('#code').val(data.code);
+                }
+            });
+        }
+    });
+
+    // Set default dates
+    const today = new Date().toISOString().split('T')[0];
+    if (!$('#planned_start_date').val()) {
+        $('#planned_start_date').val(today);
+    }
+});
+</script>
+{% endblock %}

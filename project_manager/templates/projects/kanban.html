@@ -1,0 +1,480 @@
+{% extends "base.html" %}
+
+{% block title %}Kanban - {{ project.name }} - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projetos</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.view_project', project_id=project.id) }}">{{ project.name }}</a></li>
+<li class="breadcrumb-item active">Kanban</li>
+{% endblock %}
+
+{% block page_title %}Quadro Kanban{% endblock %}
+{% block page_description %}Visualização e gestão de tarefas em formato Kanban para {{ project.name }}{% endblock %}
+
+{% block page_actions %}
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTaskModal">
+    <i class="fas fa-plus me-2"></i>Nova Tarefa
+</button>
+<a href="{{ url_for('projects.view_project', project_id=project.id) }}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-2"></i>Voltar ao Projeto
+</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.kanban-board {
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    padding-bottom: 20px;
+}
+
+.kanban-column {
+    flex: 0 0 320px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 15px;
+    min-height: 500px;
+}
+
+.kanban-column-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.kanban-column-title {
+    font-weight: 600;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+}
+
+.kanban-card {
+    background: white;
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    cursor: move;
+    transition: all 0.3s ease;
+}
+
+.kanban-card:hover {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+}
+
+.kanban-card.dragging {
+    opacity: 0.5;
+}
+
+.kanban-card-title {
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #2c3e50;
+}
+
+.kanban-card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #e9ecef;
+}
+
+.kanban-card-assignee {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #007bff;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.drag-over {
+    background: #e3f2fd;
+    border: 2px dashed #2196F3;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h5 class="mb-0">{{ project.name }}</h5>
+                        <small class="text-muted">{{ project.description }}</small>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="d-flex justify-content-end gap-3">
+                            <div>
+                                <small class="text-muted d-block">Total de Tarefas</small>
+                                <h4 class="mb-0">{{ tasks|length }}</h4>
+                            </div>
+                            <div>
+                                <small class="text-muted d-block">Progresso</small>
+                                <h4 class="mb-0">{{ project.completion_percentage }}%</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="kanban-board" id="kanbanBoard">
+    <!-- To Do Column -->
+    <div class="kanban-column" data-status="todo">
+        <div class="kanban-column-header">
+            <div class="kanban-column-title">
+                <i class="fas fa-circle text-secondary me-2"></i>
+                A Fazer
+            </div>
+            <span class="badge bg-secondary">{{ tasks|selectattr('status', 'equalto', 'todo')|list|length }}</span>
+        </div>
+        <div class="kanban-cards" data-status="todo">
+            {% for task in tasks|selectattr('status', 'equalto', 'todo') %}
+            <div class="kanban-card" draggable="true" data-task-id="{{ task.id }}">
+                <div class="kanban-card-title">{{ task.title }}</div>
+                <p class="text-muted small mb-2">{{ task.description|truncate(80) }}</p>
+                <div>
+                    <span class="badge bg-{{ task.priority == 'high' and 'danger' or (task.priority == 'medium' and 'warning' or 'info') }} me-1">
+                        {{ task.priority|upper }}
+                    </span>
+                    {% if task.due_date %}
+                    <small class="text-muted">
+                        <i class="fas fa-calendar me-1"></i>{{ task.due_date.strftime('%d/%m') }}
+                    </small>
+                    {% endif %}
+                </div>
+                <div class="kanban-card-meta">
+                    <div class="kanban-card-assignee" title="{{ task.assigned_to.full_name if task.assigned_to else 'Não atribuído' }}">
+                        {{ task.assigned_to.full_name[0]|upper if task.assigned_to else '?' }}
+                    </div>
+                    <div>
+                        {% if task.comments_count > 0 %}
+                        <small class="text-muted me-2">
+                            <i class="fas fa-comment"></i> {{ task.comments_count }}
+                        </small>
+                        {% endif %}
+                        {% if task.attachments_count > 0 %}
+                        <small class="text-muted">
+                            <i class="fas fa-paperclip"></i> {{ task.attachments_count }}
+                        </small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- In Progress Column -->
+    <div class="kanban-column" data-status="in_progress">
+        <div class="kanban-column-header">
+            <div class="kanban-column-title">
+                <i class="fas fa-circle text-primary me-2"></i>
+                Em Andamento
+            </div>
+            <span class="badge bg-primary">{{ tasks|selectattr('status', 'equalto', 'in_progress')|list|length }}</span>
+        </div>
+        <div class="kanban-cards" data-status="in_progress">
+            {% for task in tasks|selectattr('status', 'equalto', 'in_progress') %}
+            <div class="kanban-card" draggable="true" data-task-id="{{ task.id }}">
+                <div class="kanban-card-title">{{ task.title }}</div>
+                <p class="text-muted small mb-2">{{ task.description|truncate(80) }}</p>
+                <div>
+                    <span class="badge bg-{{ task.priority == 'high' and 'danger' or (task.priority == 'medium' and 'warning' or 'info') }} me-1">
+                        {{ task.priority|upper }}
+                    </span>
+                    {% if task.due_date %}
+                    <small class="text-muted">
+                        <i class="fas fa-calendar me-1"></i>{{ task.due_date.strftime('%d/%m') }}
+                    </small>
+                    {% endif %}
+                </div>
+                <div class="kanban-card-meta">
+                    <div class="kanban-card-assignee" title="{{ task.assigned_to.full_name if task.assigned_to else 'Não atribuído' }}">
+                        {{ task.assigned_to.full_name[0]|upper if task.assigned_to else '?' }}
+                    </div>
+                    <div>
+                        {% if task.comments_count > 0 %}
+                        <small class="text-muted me-2">
+                            <i class="fas fa-comment"></i> {{ task.comments_count }}
+                        </small>
+                        {% endif %}
+                        {% if task.attachments_count > 0 %}
+                        <small class="text-muted">
+                            <i class="fas fa-paperclip"></i> {{ task.attachments_count }}
+                        </small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Review Column -->
+    <div class="kanban-column" data-status="review">
+        <div class="kanban-column-header">
+            <div class="kanban-column-title">
+                <i class="fas fa-circle text-warning me-2"></i>
+                Em Revisão
+            </div>
+            <span class="badge bg-warning">{{ tasks|selectattr('status', 'equalto', 'review')|list|length }}</span>
+        </div>
+        <div class="kanban-cards" data-status="review">
+            {% for task in tasks|selectattr('status', 'equalto', 'review') %}
+            <div class="kanban-card" draggable="true" data-task-id="{{ task.id }}">
+                <div class="kanban-card-title">{{ task.title }}</div>
+                <p class="text-muted small mb-2">{{ task.description|truncate(80) }}</p>
+                <div>
+                    <span class="badge bg-{{ task.priority == 'high' and 'danger' or (task.priority == 'medium' and 'warning' or 'info') }} me-1">
+                        {{ task.priority|upper }}
+                    </span>
+                    {% if task.due_date %}
+                    <small class="text-muted">
+                        <i class="fas fa-calendar me-1"></i>{{ task.due_date.strftime('%d/%m') }}
+                    </small>
+                    {% endif %}
+                </div>
+                <div class="kanban-card-meta">
+                    <div class="kanban-card-assignee" title="{{ task.assigned_to.full_name if task.assigned_to else 'Não atribuído' }}">
+                        {{ task.assigned_to.full_name[0]|upper if task.assigned_to else '?' }}
+                    </div>
+                    <div>
+                        {% if task.comments_count > 0 %}
+                        <small class="text-muted me-2">
+                            <i class="fas fa-comment"></i> {{ task.comments_count }}
+                        </small>
+                        {% endif %}
+                        {% if task.attachments_count > 0 %}
+                        <small class="text-muted">
+                            <i class="fas fa-paperclip"></i> {{ task.attachments_count }}
+                        </small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Done Column -->
+    <div class="kanban-column" data-status="done">
+        <div class="kanban-column-header">
+            <div class="kanban-column-title">
+                <i class="fas fa-circle text-success me-2"></i>
+                Concluído
+            </div>
+            <span class="badge bg-success">{{ tasks|selectattr('status', 'equalto', 'done')|list|length }}</span>
+        </div>
+        <div class="kanban-cards" data-status="done">
+            {% for task in tasks|selectattr('status', 'equalto', 'done') %}
+            <div class="kanban-card" draggable="true" data-task-id="{{ task.id }}">
+                <div class="kanban-card-title">{{ task.title }}</div>
+                <p class="text-muted small mb-2">{{ task.description|truncate(80) }}</p>
+                <div>
+                    <span class="badge bg-{{ task.priority == 'high' and 'danger' or (task.priority == 'medium' and 'warning' or 'info') }} me-1">
+                        {{ task.priority|upper }}
+                    </span>
+                    {% if task.completed_date %}
+                    <small class="text-success">
+                        <i class="fas fa-check me-1"></i>{{ task.completed_date.strftime('%d/%m') }}
+                    </small>
+                    {% endif %}
+                </div>
+                <div class="kanban-card-meta">
+                    <div class="kanban-card-assignee" title="{{ task.assigned_to.full_name if task.assigned_to else 'Não atribuído' }}">
+                        {{ task.assigned_to.full_name[0]|upper if task.assigned_to else '?' }}
+                    </div>
+                    <div>
+                        {% if task.comments_count > 0 %}
+                        <small class="text-muted me-2">
+                            <i class="fas fa-comment"></i> {{ task.comments_count }}
+                        </small>
+                        {% endif %}
+                        {% if task.attachments_count > 0 %}
+                        <small class="text-muted">
+                            <i class="fas fa-paperclip"></i> {{ task.attachments_count }}
+                        </small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Add Task Modal -->
+<div class="modal fade" id="addTaskModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Nova Tarefa</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('tasks.create_task') }}">
+                <input type="hidden" name="project_id" value="{{ project.id }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="taskTitle" class="form-label">Título *</label>
+                        <input type="text" class="form-control" id="taskTitle" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="taskDescription" class="form-label">Descrição</label>
+                        <textarea class="form-control" id="taskDescription" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="taskPriority" class="form-label">Prioridade *</label>
+                            <select class="form-select" id="taskPriority" name="priority" required>
+                                <option value="low">Baixa</option>
+                                <option value="medium" selected>Média</option>
+                                <option value="high">Alta</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="taskDueDate" class="form-label">Data de Entrega</label>
+                            <input type="date" class="form-control" id="taskDueDate" name="due_date">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="taskAssignee" class="form-label">Atribuir Para</label>
+                        <select class="form-select select2" id="taskAssignee" name="assigned_to">
+                            <option value="">Não atribuído</option>
+                            {% for member in project.team_members %}
+                            <option value="{{ member.id }}">{{ member.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Criar Tarefa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let draggedElement = null;
+
+// Make cards draggable
+document.querySelectorAll('.kanban-card').forEach(card => {
+    card.addEventListener('dragstart', handleDragStart);
+    card.addEventListener('dragend', handleDragEnd);
+    card.addEventListener('click', function() {
+        const taskId = this.getAttribute('data-task-id');
+        window.location.href = `/tasks/${taskId}`;
+    });
+});
+
+// Make columns droppable
+document.querySelectorAll('.kanban-cards').forEach(column => {
+    column.addEventListener('dragover', handleDragOver);
+    column.addEventListener('drop', handleDrop);
+    column.addEventListener('dragleave', handleDragLeave);
+});
+
+function handleDragStart(e) {
+    draggedElement = this;
+    this.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/html', this.innerHTML);
+}
+
+function handleDragEnd(e) {
+    this.classList.remove('dragging');
+}
+
+function handleDragOver(e) {
+    if (e.preventDefault) {
+        e.preventDefault();
+    }
+    e.dataTransfer.dropEffect = 'move';
+    this.classList.add('drag-over');
+    return false;
+}
+
+function handleDragLeave(e) {
+    this.classList.remove('drag-over');
+}
+
+function handleDrop(e) {
+    if (e.stopPropagation) {
+        e.stopPropagation();
+    }
+
+    this.classList.remove('drag-over');
+
+    if (draggedElement != this) {
+        const newStatus = this.getAttribute('data-status');
+        const taskId = draggedElement.getAttribute('data-task-id');
+
+        // Move the card to the new column
+        this.appendChild(draggedElement);
+
+        // Update the task status on the server
+        updateTaskStatus(taskId, newStatus);
+
+        // Update badge counts
+        updateBadgeCounts();
+    }
+
+    return false;
+}
+
+function updateTaskStatus(taskId, newStatus) {
+    fetch(`/tasks/${taskId}/update-status`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken()
+        },
+        body: JSON.stringify({ status: newStatus })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            console.log('Task status updated successfully');
+        } else {
+            alert('Erro ao atualizar status da tarefa');
+            location.reload();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Erro ao atualizar status da tarefa');
+        location.reload();
+    });
+}
+
+function updateBadgeCounts() {
+    document.querySelectorAll('.kanban-column').forEach(column => {
+        const status = column.getAttribute('data-status');
+        const count = column.querySelectorAll('.kanban-card').length;
+        column.querySelector('.badge').textContent = count;
+    });
+}
+</script>
+{% endblock %}

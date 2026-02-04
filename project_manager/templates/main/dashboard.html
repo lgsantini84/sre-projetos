@@ -1,0 +1,519 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+{% block page_description %}Visão geral dos seus projetos e tarefas{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <button class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i> Novo Projeto
+    </button>
+    <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" 
+            data-bs-toggle="dropdown">
+        <span class="visually-hidden">Toggle Dropdown</span>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end">
+        <li>
+            <a class="dropdown-item" href="{{ url_for('projects.create_project') }}">
+                <i class="fas fa-project-diagram me-2"></i> Novo Projeto
+            </a>
+        </li>
+        <li>
+            <a class="dropdown-item" href="{{ url_for('tasks.create_task') }}">
+                <i class="fas fa-tasks me-2"></i> Nova Tarefa
+            </a>
+        </li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Quick Stats -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-start border-primary border-4 shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs fw-bold text-primary text-uppercase mb-1">
+                            Projetos Ativos
+                        </div>
+                        <div class="h5 mb-0 fw-bold text-gray-800">
+                            {{ stats.active_projects }}
+                        </div>
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                Total: {{ stats.total_projects }} projetos
+                            </small>
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-project-diagram fa-2x text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-start border-success border-4 shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs fw-bold text-success text-uppercase mb-1">
+                            Tarefas Concluídas
+                        </div>
+                        <div class="h5 mb-0 fw-bold text-gray-800">
+                            {{ stats.completed_tasks }}
+                        </div>
+                        <div class="mt-2">
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar bg-success" 
+                                     style="width: {{ stats.task_completion_rate }}%">
+                                </div>
+                            </div>
+                            <small class="text-muted">
+                                {{ stats.task_completion_rate }}% de {{ stats.total_tasks }} tarefas
+                            </small>
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-check-circle fa-2x text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-start border-info border-4 shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs fw-bold text-info text-uppercase mb-1">
+                            Próximos Prazos
+                        </div>
+                        <div class="h5 mb-0 fw-bold text-gray-800">
+                            {{ pending_tasks|length }}
+                        </div>
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                Tarefas pendentes com prazo próximo
+                            </small>
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calendar-alt fa-2x text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-start border-warning border-4 shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs fw-bold text-warning text-uppercase mb-1">
+                            Riscos Críticos
+                        </div>
+                        <div class="h5 mb-0 fw-bold text-gray-800">
+                            {{ critical_risks|length }}
+                        </div>
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                Necessitam atenção imediata
+                            </small>
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-exclamation-triangle fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Recent Projects -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 fw-bold text-primary">
+                    <i class="fas fa-project-diagram me-2"></i>Projetos Recentes
+                </h6>
+                <a href="{{ url_for('projects.list_projects') }}" class="btn btn-sm btn-outline-primary">
+                    Ver todos
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_projects %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th scope="col">Projeto</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Progresso</th>
+                                <th scope="col">Prazo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for project in recent_projects %}
+                            <tr onclick="window.location='{{ url_for('projects.project_detail', project_id=project.id) }}'" 
+                                style="cursor: pointer;">
+                                <td>
+                                    <strong>{{ project.name|truncate(30) }}</strong><br>
+                                    <small class="text-muted">{{ project.code }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ project.status|get_status_badge }}">
+                                        {{ project.status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 6px;">
+                                        <div class="progress-bar bg-{{ project.health|get_project_health_color }}" 
+                                             style="width: {{ project.progress }}%">
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">{{ project.progress }}%</small>
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        {{ project.target_end_date|format_date if project.target_end_date else 'Sem prazo' }}
+                                    </small>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-project-diagram fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">Nenhum projeto encontrado</p>
+                    <a href="{{ url_for('projects.create_project') }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i> Criar Primeiro Projeto
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Tasks -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 fw-bold text-primary">
+                    <i class="fas fa-tasks me-2"></i>Minhas Tarefas Pendentes
+                </h6>
+                <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-sm btn-outline-primary">
+                    Ver todas
+                </a>
+            </div>
+            <div class="card-body">
+                {% if pending_tasks %}
+                <div class="list-group list-group-flush">
+                    {% for task in pending_tasks %}
+                    <div class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">
+                                    <a href="{{ url_for('tasks.task_detail', task_id=task.id) }}" 
+                                       class="text-decoration-none">
+                                        {{ task.name|truncate(40) }}
+                                    </a>
+                                </h6>
+                                <small class="text-muted">
+                                    <i class="fas fa-project-diagram me-1"></i>
+                                    {{ task.project.name|truncate(30) if task.project else 'Sem projeto' }}
+                                </small>
+                            </div>
+                            <div class="ms-3 text-end">
+                                <span class="badge bg-{{ task.priority|get_priority_badge }}">
+                                    {{ task.priority_display }}
+                                </span>
+                                {% if task.planned_end_date and task.planned_end_date < now.date() %}
+                                <span class="badge bg-danger ms-1">Atrasada</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <div class="progress" style="height: 4px;">
+                                <div class="progress-bar bg-info" style="width: {{ task.progress }}%"></div>
+                            </div>
+                            <small class="text-muted d-flex justify-content-between mt-1">
+                                <span>{{ task.progress }}% completo</span>
+                                <span>
+                                    <i class="fas fa-clock me-1"></i>
+                                    {{ task.planned_end_date|format_date if task.planned_end_date else 'Sem prazo' }}
+                                </span>
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                    <p class="text-muted">Todas as tarefas estão em dia!</p>
+                    <a href="{{ url_for('tasks.create_task') }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i> Criar Nova Tarefa
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Upcoming Milestones -->
+    {% if upcoming_milestones %}
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 fw-bold text-primary">
+                    <i class="fas fa-flag me-2"></i>Próximos Marcos
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    {% for milestone in upcoming_milestones %}
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-{{ 'success' if milestone.status == 'completed' else 'warning' }}"></div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ milestone.name }}</h6>
+                                    <small class="text-muted">
+                                        {{ milestone.project.name }}
+                                    </small>
+                                </div>
+                                <small class="text-muted">
+                                    {{ milestone.target_date|format_date }}
+                                </small>
+                            </div>
+                            {% if milestone.description %}
+                            <p class="mb-0 mt-1 small">{{ milestone.description|truncate(100) }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Critical Risks -->
+    {% if critical_risks %}
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow border-danger">
+            <div class="card-header py-3 bg-danger text-white">
+                <h6 class="m-0 fw-bold">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Riscos Críticos
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    {% for risk in critical_risks %}
+                    <div class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">{{ risk.title }}</h6>
+                                <small class="text-muted">
+                                    {{ risk.project.name }}
+                                </small>
+                            </div>
+                            <span class="badge bg-danger">
+                                {{ risk.risk_score }} pontos
+                            </span>
+                        </div>
+                        <p class="mb-1 mt-2 small">{{ risk.description|truncate(150) }}</p>
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                <i class="fas fa-user me-1"></i>
+                                {{ risk.owner.full_name if risk.owner else 'Sem responsável' }}
+                                • Criado: {{ risk.created_at|time_ago }}
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Activity Chart (Placeholder) -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 fw-bold text-primary">
+                    <i class="fas fa-chart-line me-2"></i>Atividade Recente
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-area" style="height: 200px;">
+                    <canvas id="activityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize activity chart
+        const ctx = document.getElementById('activityChart');
+        if (ctx) {
+            const activityChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+                    datasets: [{
+                        label: 'Tarefas Concluídas',
+                        data: [12, 19, 8, 15, 22, 18, 10],
+                        borderColor: '#4e73df',
+                        backgroundColor: 'rgba(78, 115, 223, 0.05)',
+                        pointBackgroundColor: '#4e73df',
+                        pointBorderColor: '#4e73df',
+                        pointHoverRadius: 5,
+                        pointHoverBackgroundColor: '#4e73df',
+                        pointHoverBorderColor: 'rgba(78, 115, 223, 1)',
+                        pointRadius: 3,
+                        pointHitRadius: 10,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: '#4e73df',
+                            borderWidth: 1
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Load recent activity via AJAX
+        function loadRecentActivity() {
+            fetch('{{ url_for("main.api_recent_activity") }}')
+                .then(response => response.json())
+                .then(data => {
+                    // Update activity feed if needed
+                })
+                .catch(error => console.error('Error loading activity:', error));
+        }
+        
+        // Load task count
+        function updateTaskCount() {
+            fetch('{{ url_for("main.api_task_count") }}')
+                .then(response => response.json())
+                .then(data => {
+                    // Update task count badge if needed
+                })
+                .catch(error => console.error('Error loading task count:', error));
+        }
+        
+        // Initial loads
+        loadRecentActivity();
+        updateTaskCount();
+        
+        // Auto-refresh every 30 seconds
+        setInterval(loadRecentActivity, 30000);
+        setInterval(updateTaskCount, 30000);
+    });
+</script>
+
+<style>
+    .timeline {
+        position: relative;
+        padding-left: 20px;
+    }
+    
+    .timeline:before {
+        content: '';
+        position: absolute;
+        left: 9px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background-color: #e0e0e0;
+    }
+    
+    .timeline-item {
+        position: relative;
+        margin-bottom: 20px;
+    }
+    
+    .timeline-marker {
+        position: absolute;
+        left: -20px;
+        top: 0;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 2px solid white;
+        z-index: 1;
+    }
+    
+    .timeline-content {
+        padding-left: 10px;
+    }
+    
+    .chart-area {
+        position: relative;
+        width: 100%;
+    }
+    
+    .progress {
+        border-radius: 3px;
+    }
+    
+    .progress-bar {
+        border-radius: 3px;
+    }
+</style>
+{% endblock %}

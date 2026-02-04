@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Sobre - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item active">Sobre</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body text-center p-5">
+                <i class="fas fa-project-diagram fa-4x text-primary mb-4"></i>
+                <h1 class="mb-3">{{ app_name }}</h1>
+                <p class="lead text-muted">Sistema Profissional de Gerenciamento de Projetos</p>
+                <p class="text-muted mb-4">Versão {{ app_version }}</p>
+
+                <div class="border-top pt-4 mt-4">
+                    <h5 class="mb-3">Recursos Principais</h5>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <i class="fas fa-tasks fa-2x text-primary mb-2"></i>
+                            <h6>Gestão de Tarefas</h6>
+                            <p class="small text-muted">Organize e acompanhe todas as atividades</p>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <i class="fas fa-users fa-2x text-success mb-2"></i>
+                            <h6>Colaboração em Equipe</h6>
+                            <p class="small text-muted">Trabalhe junto com sua equipe</p>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <i class="fas fa-chart-line fa-2x text-info mb-2"></i>
+                            <h6>Relatórios Detalhados</h6>
+                            <p class="small text-muted">Análises e insights do projeto</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-top pt-4 mt-4">
+                    <p class="text-muted small mb-0">&copy; {{ now.year if now else "2024" }} {{ app_name }}. Todos os direitos reservados.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

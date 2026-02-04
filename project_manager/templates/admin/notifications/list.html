@@ -1,0 +1,56 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Notificações - Administração{% endblock %}
+
+{% block page_title %}Gerenciar Notificações{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active">Notificações</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="admin-card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between">
+                    <h3><i class="fas fa-bell me-2"></i>Notificações do Sistema</h3>
+                    <a href="{{ url_for('admin.send_notification') }}" class="btn btn-admin btn-admin-primary">
+                        <i class="fas fa-paper-plane me-2"></i>Enviar Notificação
+                    </a>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="table" id="notificationsTable">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Título</th>
+                            <th>Tipo</th>
+                            <th>Destinatários</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for notification in notifications %}
+                        <tr>
+                            <td>{{ notification.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td>{{ notification.title }}</td>
+                            <td><span class="badge-admin badge-admin-info">{{ notification.type }}</span></td>
+                            <td>{{ notification.recipients_count }}</td>
+                            <td><span class="badge-admin badge-admin-{{ notification.status == 'sent' and 'success' or 'warning' }}">{{ notification.status|upper }}</span></td>
+                            <td>
+                                <button class="btn btn-admin-sm btn-admin-secondary" data-bs-toggle="modal" data-bs-target="#viewModal{{ notification.id }}">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

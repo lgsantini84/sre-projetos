@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+
+{% block title %}Documentos - {{ project.name }} - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projetos</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.view_project', project_id=project.id) }}">{{ project.name }}</a></li>
+<li class="breadcrumb-item active">Documentos</li>
+{% endblock %}
+
+{% block page_title %}Documentos do Projeto{% endblock %}
+{% block page_description %}Gestão de documentos e arquivos de {{ project.name }}{% endblock %}
+
+{% block page_actions %}
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
+    <i class="fas fa-upload me-2"></i>Upload Documento
+</button>
+<a href="{{ url_for('projects.view_project', project_id=project.id) }}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-2"></i>Voltar ao Projeto
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Filters and Search -->
+    <div class="col-md-12 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" id="searchDocuments" placeholder="Buscar documentos...">
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="filterCategory">
+                            <option value="">Todas as Categorias</option>
+                            <option value="requirements">Requisitos</option>
+                            <option value="design">Design</option>
+                            <option value="technical">Documentação Técnica</option>
+                            <option value="reports">Relatórios</option>
+                            <option value="contracts">Contratos</option>
+                            <option value="others">Outros</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="filterType">
+                            <option value="">Todos os Tipos</option>
+                            <option value="pdf">PDF</option>
+                            <option value="doc">Word</option>
+                            <option value="xls">Excel</option>
+                            <option value="ppt">PowerPoint</option>
+                            <option value="image">Imagens</option>
+                            <option value="other">Outros</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="btn-group w-100" role="group">
+                            <button type="button" class="btn btn-outline-primary active" data-view="grid">
+                                <i class="fas fa-th"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" data-view="list">
+                                <i class="fas fa-list"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Storage Statistics -->
+    <div class="col-md-12 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <i class="fas fa-file fa-2x text-primary mb-2"></i>
+                        <h4 class="mb-0">{{ documents|length }}</h4>
+                        <small class="text-muted">Total de Documentos</small>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <i class="fas fa-hdd fa-2x text-info mb-2"></i>
+                        <h4 class="mb-0">256 MB</h4>
+                        <small class="text-muted">Espaço Utilizado</small>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block mb-2">Espaço de Armazenamento</small>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar bg-info" role="progressbar" style="width: 25%;">
+                                256 MB / 1 GB (25%)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Documents Grid View -->
+    <div id="gridView" class="row">
+        {% for document in documents %}
+        <div class="col-md-3 mb-4 document-item" data-category="{{ document.category }}" data-type="{{ document.file_type }}">
+            <div class="card h-100 document-card">
+                <div class="card-body text-center">
+                    <div class="document-icon mb-3">
+                        {% if document.file_type == 'pdf' %}
+                        <i class="fas fa-file-pdf fa-4x text-danger"></i>
+                        {% elif document.file_type in ['doc', 'docx'] %}
+                        <i class="fas fa-file-word fa-4x text-primary"></i>
+                        {% elif document.file_type in ['xls', 'xlsx'] %}
+                        <i class="fas fa-file-excel fa-4x text-success"></i>
+                        {% elif document.file_type in ['ppt', 'pptx'] %}
+                        <i class="fas fa-file-powerpoint fa-4x text-warning"></i>
+                        {% elif document.file_type in ['jpg', 'jpeg', 'png', 'gif'] %}
+                        <i class="fas fa-file-image fa-4x text-info"></i>
+                        {% else %}
+                        <i class="fas fa-file fa-4x text-secondary"></i>
+                        {% endif %}
+                    </div>
+                    <h6 class="card-title mb-1">{{ document.name }}</h6>
+                    <p class="text-muted small mb-2">{{ document.size }}</p>
+                    <span class="badge bg-secondary mb-2">{{ document.category|title }}</span>
+                    <div class="small text-muted mb-3">
+                        <i class="fas fa-user me-1"></i>{{ document.uploaded_by }}<br>
+                        <i class="fas fa-clock me-1"></i>{{ document.uploaded_at.strftime('%d/%m/%Y %H:%M') }}
+                    </div>
+                    <div class="btn-group w-100">
+                        <a href="{{ url_for('static', filename='uploads/documents/' + document.filename) }}" class="btn btn-sm btn-outline-primary" download>
+                            <i class="fas fa-download"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-info" onclick="viewDocument({{ document.id }})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteDocument({{ document.id }})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Documents List View (hidden by default) -->
+    <div id="listView" class="col-md-12" style="display: none;">
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 40px;"></th>
+                            <th>Nome</th>
+                            <th>Categoria</th>
+                            <th>Tamanho</th>
+                            <th>Enviado Por</th>
+                            <th>Data</th>
+                            <th style="width: 150px;">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for document in documents %}
+                        <tr class="document-item" data-category="{{ document.category }}" data-type="{{ document.file_type }}">
+                            <td class="text-center">
+                                {% if document.file_type == 'pdf' %}
+                                <i class="fas fa-file-pdf text-danger"></i>
+                                {% elif document.file_type in ['doc', 'docx'] %}
+                                <i class="fas fa-file-word text-primary"></i>
+                                {% elif document.file_type in ['xls', 'xlsx'] %}
+                                <i class="fas fa-file-excel text-success"></i>
+                                {% elif document.file_type in ['ppt', 'pptx'] %}
+                                <i class="fas fa-file-powerpoint text-warning"></i>
+                                {% elif document.file_type in ['jpg', 'jpeg', 'png', 'gif'] %}
+                                <i class="fas fa-file-image text-info"></i>
+                                {% else %}
+                                <i class="fas fa-file text-secondary"></i>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>{{ document.name }}</strong>
+                                {% if document.description %}
+                                <br><small class="text-muted">{{ document.description }}</small>
+                                {% endif %}
+                            </td>
+                            <td><span class="badge bg-secondary">{{ document.category|title }}</span></td>
+                            <td>{{ document.size }}</td>
+                            <td>{{ document.uploaded_by }}</td>
+                            <td>{{ document.uploaded_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{{ url_for('static', filename='uploads/documents/' + document.filename) }}" class="btn btn-sm btn-outline-primary" download>
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-info" onclick="viewDocument({{ document.id }})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteDocument({{ document.id }})">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Document Modal -->
+<div class="modal fade" id="uploadDocumentModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-upload me-2"></i>Upload de Documento</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('projects.upload_document', project_id=project.id) }}" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="documentFile" class="form-label">Arquivo *</label>
+                        <input type="file" class="form-control" id="documentFile" name="file" required>
+                        <small class="text-muted">Tamanho máximo: 50 MB. Formatos aceitos: PDF, DOC, XLS, PPT, imagens, etc.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="documentName" class="form-label">Nome do Documento</label>
+                        <input type="text" class="form-control" id="documentName" name="name" placeholder="Deixe em branco para usar o nome do arquivo">
+                    </div>
+                    <div class="mb-3">
+                        <label for="documentDescription" class="form-label">Descrição</label>
+                        <textarea class="form-control" id="documentDescription" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="documentCategory" class="form-label">Categoria *</label>
+                        <select class="form-select" id="documentCategory" name="category" required>
+                            <option value="requirements">Requisitos</option>
+                            <option value="design">Design</option>
+                            <option value="technical">Documentação Técnica</option>
+                            <option value="reports">Relatórios</option>
+                            <option value="contracts">Contratos</option>
+                            <option value="others">Outros</option>
+                        </select>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="documentVersion" name="version_control">
+                        <label class="form-check-label" for="documentVersion">
+                            Ativar controle de versão
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Upload</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.document-card {
+    transition: all 0.3s ease;
+    border: 1px solid #e3e6f0;
+}
+
+.document-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+.document-icon {
+    padding: 20px;
+}
+</style>
+
+<script>
+// View toggle
+document.querySelectorAll('[data-view]').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const view = this.getAttribute('data-view');
+        document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+
+        if (view === 'grid') {
+            document.getElementById('gridView').style.display = 'flex';
+            document.getElementById('listView').style.display = 'none';
+        } else {
+            document.getElementById('gridView').style.display = 'none';
+            document.getElementById('listView').style.display = 'block';
+        }
+    });
+});
+
+// Search documents
+document.getElementById('searchDocuments').addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase();
+    filterDocuments();
+});
+
+// Filter by category
+document.getElementById('filterCategory').addEventListener('change', filterDocuments);
+
+// Filter by type
+document.getElementById('filterType').addEventListener('change', filterDocuments);
+
+function filterDocuments() {
+    const searchTerm = document.getElementById('searchDocuments').value.toLowerCase();
+    const category = document.getElementById('filterCategory').value;
+    const type = document.getElementById('filterType').value;
+
+    document.querySelectorAll('.document-item').forEach(item => {
+        const itemText = item.textContent.toLowerCase();
+        const itemCategory = item.getAttribute('data-category');
+        const itemType = item.getAttribute('data-type');
+
+        const matchesSearch = itemText.includes(searchTerm);
+        const matchesCategory = !category || itemCategory === category;
+        const matchesType = !type || itemType === type;
+
+        if (matchesSearch && matchesCategory && matchesType) {
+            item.style.display = '';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+}
+
+function viewDocument(documentId) {
+    window.open(`/projects/{{ project.id }}/documents/${documentId}/view`, '_blank');
+}
+
+function deleteDocument(documentId) {
+    if (confirm('Tem certeza que deseja excluir este documento? Esta ação não pode ser desfeita.')) {
+        fetch(`/projects/{{ project.id }}/documents/${documentId}/delete`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

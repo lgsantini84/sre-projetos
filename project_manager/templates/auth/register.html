@@ -1,0 +1,1490 @@
+{% extends "base.html" %}
+
+{% block title %}Registro - {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .register-container {
+        min-height: calc(100vh - 200px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    }
+    
+    .register-card {
+        width: 100%;
+        max-width: 800px;
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+        transition: transform 0.3s ease;
+        background: white;
+    }
+    
+    .register-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .register-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 3rem 2rem;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .register-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: float 6s ease-in-out infinite;
+    }
+    
+    @keyframes float {
+        0%, 100% { transform: translate(0, 0) rotate(0deg); }
+        33% { transform: translate(30px, -30px) rotate(120deg); }
+        66% { transform: translate(-20px, 20px) rotate(240deg); }
+    }
+    
+    .register-logo {
+        font-size: 4rem;
+        margin-bottom: 1.5rem;
+        color: white;
+        position: relative;
+        z-index: 1;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+    
+    .register-body {
+        padding: 2.5rem;
+        position: relative;
+    }
+    
+    .register-progress {
+        margin-bottom: 2.5rem;
+    }
+    
+    .progress-steps {
+        display: flex;
+        justify-content: space-between;
+        position: relative;
+        margin-bottom: 1rem;
+    }
+    
+    .progress-steps::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background-color: #e9ecef;
+        transform: translateY(-50%);
+        z-index: 1;
+    }
+    
+    .progress-step {
+        position: relative;
+        z-index: 2;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: #e9ecef;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .progress-step.active {
+        background-color: #667eea;
+        color: white;
+        transform: scale(1.1);
+        box-shadow: 0 0 0 5px rgba(102, 126, 234, 0.2);
+    }
+    
+    .progress-step.completed {
+        background-color: #28a745;
+        color: white;
+    }
+    
+    .progress-step i {
+        font-size: 1.2rem;
+    }
+    
+    .step-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.875rem;
+        color: #6c757d;
+    }
+    
+    .step-label {
+        text-align: center;
+        width: 100px;
+    }
+    
+    .step-label.active {
+        color: #667eea;
+        font-weight: 600;
+    }
+    
+    .register-form-step {
+        display: none;
+        animation: fadeIn 0.5s ease;
+    }
+    
+    .register-form-step.active {
+        display: block;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .form-section {
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background: #f8f9fa;
+        border-radius: 10px;
+        border-left: 4px solid #667eea;
+    }
+    
+    .form-section-title {
+        color: #495057;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .form-section-title i {
+        color: #667eea;
+    }
+    
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-label {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #495057;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    
+    .form-label .required {
+        color: #dc3545;
+        font-size: 0.75rem;
+    }
+    
+    .input-group-icon {
+        position: relative;
+    }
+    
+    .input-group-icon i {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6c757d;
+        z-index: 10;
+    }
+    
+    .input-group-icon .form-control {
+        padding-left: 45px;
+    }
+    
+    .form-control {
+        border: 2px solid #e9ecef;
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+        height: 48px;
+    }
+    
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25);
+    }
+    
+    .form-control.is-invalid {
+        border-color: #dc3545;
+        padding-right: calc(1.5em + 0.75rem);
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23dc3545' viewBox='0 0 12 12'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right calc(0.375em + 0.1875rem) center;
+        background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+    }
+    
+    .password-strength {
+        margin-top: 0.5rem;
+    }
+    
+    .strength-meter {
+        height: 5px;
+        background-color: #e9ecef;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-bottom: 0.25rem;
+    }
+    
+    .strength-bar {
+        height: 100%;
+        width: 0%;
+        background-color: #dc3545;
+        transition: width 0.3s ease, background-color 0.3s ease;
+    }
+    
+    .strength-bar.weak { width: 25%; background-color: #dc3545; }
+    .strength-bar.fair { width: 50%; background-color: #ffc107; }
+    .strength-bar.good { width: 75%; background-color: #28a745; }
+    .strength-bar.strong { width: 100%; background-color: #28a745; }
+    
+    .strength-text {
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+    
+    .password-requirements {
+        margin-top: 1rem;
+        padding: 1rem;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        border-left: 3px solid #6c757d;
+    }
+    
+    .password-requirements h6 {
+        font-size: 0.875rem;
+        margin-bottom: 0.5rem;
+        color: #495057;
+    }
+    
+    .password-requirements ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .password-requirements li {
+        font-size: 0.75rem;
+        margin-bottom: 0.25rem;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .password-requirements li i {
+        font-size: 0.875rem;
+    }
+    
+    .password-requirements li.valid {
+        color: #28a745;
+    }
+    
+    .password-requirements li.invalid {
+        color: #dc3545;
+    }
+    
+    .terms-section {
+        background-color: #f8f9fa;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        border: 1px solid #dee2e6;
+    }
+    
+    .terms-content {
+        max-height: 200px;
+        overflow-y: auto;
+        padding: 1rem;
+        background-color: white;
+        border-radius: 5px;
+        border: 1px solid #dee2e6;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        color: #495057;
+        margin-bottom: 1rem;
+    }
+    
+    .terms-content h5 {
+        font-size: 1rem;
+        margin-bottom: 0.75rem;
+        color: #343a40;
+    }
+    
+    .form-check {
+        margin-bottom: 0;
+    }
+    
+    .form-check-input {
+        width: 1.2em;
+        height: 1.2em;
+        margin-top: 0.2em;
+        border: 2px solid #adb5bd;
+    }
+    
+    .form-check-input:checked {
+        background-color: #667eea;
+        border-color: #667eea;
+    }
+    
+    .form-check-label {
+        font-size: 0.875rem;
+        color: #495057;
+        cursor: pointer;
+    }
+    
+    .form-check-label a {
+        color: #667eea;
+        text-decoration: none;
+    }
+    
+    .form-check-label a:hover {
+        text-decoration: underline;
+    }
+    
+    .form-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 2rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .btn-prev, .btn-next, .btn-submit {
+        padding: 0.75rem 2rem;
+        border-radius: 10px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-width: 120px;
+    }
+    
+    .btn-prev {
+        background-color: #6c757d;
+        color: white;
+        border: none;
+    }
+    
+    .btn-prev:hover {
+        background-color: #5a6268;
+        transform: translateX(-2px);
+    }
+    
+    .btn-next {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+    }
+    
+    .btn-next:hover {
+        transform: translateX(2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    .btn-submit {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        color: white;
+        border: none;
+    }
+    
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+    }
+    
+    .register-footer {
+        text-align: center;
+        margin-top: 2rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid #e9ecef;
+        color: #6c757d;
+        font-size: 0.875rem;
+    }
+    
+    .register-footer a {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 600;
+    }
+    
+    .register-footer a:hover {
+        text-decoration: underline;
+    }
+    
+    .register-features {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .feature-card {
+        text-align: center;
+        padding: 1.5rem 1rem;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+    }
+    
+    .feature-icon {
+        font-size: 2rem;
+        color: #667eea;
+        margin-bottom: 1rem;
+    }
+    
+    .feature-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.5rem;
+    }
+    
+    .feature-description {
+        font-size: 0.75rem;
+        color: #6c757d;
+        line-height: 1.4;
+    }
+    
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .register-container {
+            padding: 1rem;
+        }
+        
+        .register-card {
+            border-radius: 15px;
+        }
+        
+        .register-header {
+            padding: 2rem 1rem;
+        }
+        
+        .register-body {
+            padding: 1.5rem;
+        }
+        
+        .form-row {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        .form-section {
+            padding: 1rem;
+        }
+        
+        .form-actions {
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .btn-prev, .btn-next, .btn-submit {
+            width: 100%;
+        }
+        
+        .register-features {
+            grid-template-columns: 1fr;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .register-logo {
+            font-size: 3rem;
+        }
+        
+        .progress-steps {
+            justify-content: center;
+            gap: 2rem;
+        }
+        
+        .step-labels {
+            display: none;
+        }
+        
+        .form-control {
+            height: 44px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="register-container">
+    <div class="register-card">
+        <!-- Registration Header -->
+        <div class="register-header">
+            <div class="register-logo">
+                <i class="fas fa-user-plus"></i>
+            </div>
+            <h1 class="h2 mb-2">Criar Nova Conta</h1>
+            <p class="mb-0 opacity-75">Junte-se a milhares de gerentes que já usam o {{ app_name }}</p>
+        </div>
+
+        <!-- Registration Form -->
+        <div class="register-body">
+            <!-- Progress Steps -->
+            <div class="register-progress">
+                <div class="progress-steps">
+                    <div class="progress-step active" data-step="1">
+                        <span class="step-number">1</span>
+                    </div>
+                    <div class="progress-step" data-step="2">
+                        <span class="step-number">2</span>
+                    </div>
+                    <div class="progress-step" data-step="3">
+                        <span class="step-number">3</span>
+                    </div>
+                    <div class="progress-step" data-step="4">
+                        <span class="step-number">4</span>
+                    </div>
+                </div>
+                <div class="step-labels">
+                    <div class="step-label active">Informações Pessoais</div>
+                    <div class="step-label">Credenciais</div>
+                    <div class="step-label">Termos</div>
+                    <div class="step-label">Confirmação</div>
+                </div>
+            </div>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-messages mb-4">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Multi-step Form -->
+            <form method="POST" action="{{ url_for('auth.register') }}" id="registerForm">
+                {{ form.hidden_tag() }}
+                
+                <!-- Step 1: Personal Information -->
+                <div class="register-form-step active" data-step="1">
+                    <div class="form-section">
+                        <h3 class="form-section-title">
+                            <i class="fas fa-user-circle"></i> Informações Pessoais
+                        </h3>
+                        
+                        <div class="form-row">
+                            <!-- First Name -->
+                            <div class="form-group">
+                                <label for="full_name" class="form-label">
+                                    Nome Completo
+                                    <span class="required">*</span>
+                                </label>
+                                <div class="input-group-icon">
+                                    <i class="fas fa-user"></i>
+                                    {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), 
+                                                     placeholder="Digite seu nome completo", id="full_name", required=true) }}
+                                </div>
+                                {% if form.full_name.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.full_name.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Como você gostaria de ser chamado</small>
+                            </div>
+                            
+                            <!-- Email -->
+                            <div class="form-group">
+                                <label for="email" class="form-label">
+                                    Email
+                                    <span class="required">*</span>
+                                </label>
+                                <div class="input-group-icon">
+                                    <i class="fas fa-envelope"></i>
+                                    {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), 
+                                                  placeholder="seu@email.com", id="email", type="email", required=true) }}
+                                </div>
+                                {% if form.email.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.email.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Usaremos para comunicações importantes</small>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <!-- Phone -->
+                            <div class="form-group">
+                                <label for="phone" class="form-label">
+                                    Telefone
+                                    <span class="optional">(opcional)</span>
+                                </label>
+                                <div class="input-group-icon">
+                                    <i class="fas fa-phone"></i>
+                                    <input type="tel" class="form-control" id="phone" name="phone" 
+                                           placeholder="(11) 99999-9999" pattern="\([0-9]{2}\) [0-9]{5}-[0-9]{4}">
+                                </div>
+                                <small class="form-text text-muted">Para contato em caso de emergência</small>
+                            </div>
+                            
+                            <!-- Company -->
+                            <div class="form-group">
+                                <label for="company" class="form-label">
+                                    Empresa
+                                    <span class="optional">(opcional)</span>
+                                </label>
+                                <div class="input-group-icon">
+                                    <i class="fas fa-building"></i>
+                                    <input type="text" class="form-control" id="company" name="company" 
+                                           placeholder="Nome da sua empresa">
+                                </div>
+                                <small class="form-text text-muted">Onde você trabalha atualmente</small>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <!-- Position -->
+                            <div class="form-group">
+                                <label for="position" class="form-label">
+                                    Cargo
+                                    <span class="optional">(opcional)</span>
+                                </label>
+                                <div class="input-group-icon">
+                                    <i class="fas fa-briefcase"></i>
+                                    <input type="text" class="form-control" id="position" name="position" 
+                                           placeholder="Seu cargo atual">
+                                </div>
+                                <small class="form-text text-muted">Ex: Gerente de Projetos, Analista, etc.</small>
+                            </div>
+                            
+                            <!-- Department -->
+                            <div class="form-group">
+                                <label for="department" class="form-label">
+                                    Departamento
+                                    <span class="optional">(opcional)</span>
+                                </label>
+                                <div class="input-group-icon">
+                                    <i class="fas fa-sitemap"></i>
+                                    <input type="text" class="form-control" id="department" name="department" 
+                                           placeholder="Seu departamento">
+                                </div>
+                                <small class="form-text text-muted">Ex: TI, Marketing, Vendas, etc.</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 2: Credentials -->
+                <div class="register-form-step" data-step="2">
+                    <div class="form-section">
+                        <h3 class="form-section-title">
+                            <i class="fas fa-key"></i> Credenciais de Acesso
+                        </h3>
+                        
+                        <div class="form-row">
+                            <!-- Username -->
+                            <div class="form-group">
+                                <label for="username" class="form-label">
+                                    Nome de Usuário
+                                    <span class="required">*</span>
+                                </label>
+                                <div class="input-group-icon">
+                                    <i class="fas fa-at"></i>
+                                    {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), 
+                                                    placeholder="Escolha um nome de usuário", id="username", required=true) }}
+                                </div>
+                                {% if form.username.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.username.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Único e sem espaços. Ex: joao.silva</small>
+                            </div>
+                            
+                            <!-- Password -->
+                            <div class="form-group">
+                                <label for="password" class="form-label">
+                                    Senha
+                                    <span class="required">*</span>
+                                </label>
+                                <div class="input-group-icon">
+                                    <i class="fas fa-lock"></i>
+                                    {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), 
+                                                    placeholder="Crie uma senha forte", id="password", 
+                                                    type="password", required=true) }}
+                                    <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y pe-3" 
+                                            id="togglePassword" style="z-index: 10;">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                
+                                <!-- Password Strength Meter -->
+                                <div class="password-strength">
+                                    <div class="strength-meter">
+                                        <div class="strength-bar" id="passwordStrengthBar"></div>
+                                    </div>
+                                    <div class="strength-text" id="passwordStrengthText">Força da senha</div>
+                                </div>
+                                
+                                <!-- Password Requirements -->
+                                <div class="password-requirements">
+                                    <h6>Requisitos da senha:</h6>
+                                    <ul id="passwordRequirements">
+                                        <li id="reqLength" class="invalid">
+                                            <i class="fas fa-times-circle"></i>
+                                            <span>Mínimo 8 caracteres</span>
+                                        </li>
+                                        <li id="reqUppercase" class="invalid">
+                                            <i class="fas fa-times-circle"></i>
+                                            <span>Pelo menos uma letra maiúscula</span>
+                                        </li>
+                                        <li id="reqLowercase" class="invalid">
+                                            <i class="fas fa-times-circle"></i>
+                                            <span>Pelo menos uma letra minúscula</span>
+                                        </li>
+                                        <li id="reqNumber" class="invalid">
+                                            <i class="fas fa-times-circle"></i>
+                                            <span>Pelo menos um número</span>
+                                        </li>
+                                        <li id="reqSpecial" class="invalid">
+                                            <i class="fas fa-times-circle"></i>
+                                            <span>Pelo menos um caractere especial</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                                
+                                {% if form.password.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.password.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <!-- Confirm Password -->
+                            <div class="form-group">
+                                <label for="password_confirm" class="form-label">
+                                    Confirmar Senha
+                                    <span class="required">*</span>
+                                </label>
+                                <div class="input-group-icon">
+                                    <i class="fas fa-lock"></i>
+                                    {{ form.password_confirm(class="form-control" + (" is-invalid" if form.password_confirm.errors else ""), 
+                                                            placeholder="Digite a senha novamente", id="password_confirm", 
+                                                            type="password", required=true) }}
+                                    <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y pe-3" 
+                                            id="togglePasswordConfirm" style="z-index: 10;">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                
+                                <!-- Password Match Indicator -->
+                                <div id="passwordMatch" class="mt-2" style="display: none;">
+                                    <small class="text-success">
+                                        <i class="fas fa-check-circle"></i> As senhas coincidem
+                                    </small>
+                                </div>
+                                <div id="passwordMismatch" class="mt-2" style="display: none;">
+                                    <small class="text-danger">
+                                        <i class="fas fa-times-circle"></i> As senhas não coincidem
+                                    </small>
+                                </div>
+                                
+                                {% if form.password_confirm.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.password_confirm.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 3: Terms and Conditions -->
+                <div class="register-form-step" data-step="3">
+                    <div class="form-section">
+                        <h3 class="form-section-title">
+                            <i class="fas fa-file-contract"></i> Termos e Condições
+                        </h3>
+                        
+                        <div class="terms-section">
+                            <h4 class="h5 mb-3">Termos de Uso do {{ app_name }}</h4>
+                            
+                            <div class="terms-content">
+                                <h5>1. Aceitação dos Termos</h5>
+                                <p>Ao criar uma conta no {{ app_name }}, você concorda com estes Termos de Uso. Estes termos constituem um acordo legal entre você e o {{ app_name }}.</p>
+                                
+                                <h5>2. Uso da Conta</h5>
+                                <p>Você é responsável por manter a confidencialidade de sua conta e senha. Qualquer atividade realizada sob sua conta é de sua responsabilidade.</p>
+                                
+                                <h5>3. Propriedade Intelectual</h5>
+                                <p>Todo o conteúdo e funcionalidades do {{ app_name }} são protegidos por direitos autorais e outras leis de propriedade intelectual.</p>
+                                
+                                <h5>4. Privacidade</h5>
+                                <p>Respeitamos sua privacidade. Suas informações pessoais serão tratadas de acordo com nossa Política de Privacidade.</p>
+                                
+                                <h5>5. Limitação de Responsabilidade</h5>
+                                <p>O {{ app_name }} não será responsável por quaisquer danos indiretos, incidentais ou consequenciais resultantes do uso ou incapacidade de usar o serviço.</p>
+                                
+                                <h5>6. Modificações</h5>
+                                <p>Reservamo-nos o direito de modificar estes termos a qualquer momento. Alterações significativas serão comunicadas por email.</p>
+                            </div>
+                            
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="termsAgreement" required>
+                                <label class="form-check-label" for="termsAgreement">
+                                    Eu li e concordo com os 
+                                    <a href="#" data-bs-toggle="modal" data-bs-target="#termsModal">Termos de Uso</a> 
+                                    e 
+                                    <a href="#" data-bs-toggle="modal" data-bs-target="#privacyModal">Política de Privacidade</a>
+                                </label>
+                            </div>
+                            
+                            <div class="form-check mt-3">
+                                <input class="form-check-input" type="checkbox" id="newsletterOptin">
+                                <label class="form-check-label" for="newsletterOptin">
+                                    Desejo receber emails com dicas, atualizações e ofertas especiais do {{ app_name }}
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 4: Confirmation -->
+                <div class="register-form-step" data-step="4">
+                    <div class="form-section">
+                        <h3 class="form-section-title">
+                            <i class="fas fa-check-circle"></i> Confirmação de Cadastro
+                        </h3>
+                        
+                        <div class="text-center py-4">
+                            <div class="mb-4">
+                                <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                                <h4 class="h3 mb-3">Pronto para começar!</h4>
+                                <p class="text-muted mb-4">
+                                    Revise as informações abaixo antes de criar sua conta. 
+                                    Você poderá editar estas informações posteriormente em seu perfil.
+                                </p>
+                            </div>
+                            
+                            <!-- Summary Card -->
+                            <div class="card mb-4">
+                                <div class="card-body">
+                                    <h5 class="card-title mb-3">Resumo do Cadastro</h5>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <small class="text-muted d-block">Nome Completo</small>
+                                                <strong id="summaryFullName">-</strong>
+                                            </div>
+                                            <div class="mb-3">
+                                                <small class="text-muted d-block">Email</small>
+                                                <strong id="summaryEmail">-</strong>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <small class="text-muted d-block">Usuário</small>
+                                                <strong id="summaryUsername">-</strong>
+                                            </div>
+                                            <div class="mb-3">
+                                                <small class="text-muted d-block">Empresa</small>
+                                                <strong id="summaryCompany">-</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Após o registro, você receberá um email de confirmação. 
+                                Siga as instruções para ativar sua conta.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Form Actions -->
+                <div class="form-actions">
+                    <button type="button" class="btn btn-prev" id="btnPrev">
+                        <i class="fas fa-arrow-left me-2"></i> Anterior
+                    </button>
+                    
+                    <button type="button" class="btn btn-next" id="btnNext">
+                        Próximo <i class="fas fa-arrow-right ms-2"></i>
+                    </button>
+                    
+                    {{ form.submit(class="btn btn-submit", id="btnSubmit", style="display: none;") }}
+                </div>
+            </form>
+            
+            <!-- Registration Features -->
+            <div class="register-features">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h5 class="feature-title">Segurança</h5>
+                    <p class="feature-description">
+                        Seus dados são protegidos com criptografia de ponta a ponta.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-rocket"></i>
+                    </div>
+                    <h5 class="feature-title">Performance</h5>
+                    <p class="feature-description">
+                        Interface rápida e responsiva para melhor produtividade.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-headset"></i>
+                    </div>
+                    <h5 class="feature-title">Suporte</h5>
+                    <p class="feature-description">
+                        Equipe de suporte disponível para ajudar quando precisar.
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Registration Footer -->
+            <div class="register-footer">
+                <p class="mb-2">Já tem uma conta?</p>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary">
+                    <i class="fas fa-sign-in-alt me-2"></i> Fazer Login
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Terms Modal -->
+<div class="modal fade" id="termsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Termos de Uso</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Full Terms Content -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Privacy Modal -->
+<div class="modal fade" id="privacyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Política de Privacidade</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Privacy Policy Content -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        const PMTI = window.PMTI || {};
+        
+        // Multi-step form variables
+        let currentStep = 1;
+        const totalSteps = 4;
+        
+        // Initialize the form
+        initRegistrationForm();
+        
+        function initRegistrationForm() {
+            // Update progress steps
+            updateProgressSteps();
+            
+            // Show first step
+            showStep(currentStep);
+            
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Setup password validation
+            setupPasswordValidation();
+            
+            // Setup form validation
+            setupFormValidation();
+        }
+        
+        function updateProgressSteps() {
+            $('.progress-step').each(function() {
+                const step = parseInt($(this).data('step'));
+                $(this).removeClass('active completed');
+                
+                if (step < currentStep) {
+                    $(this).addClass('completed');
+                    $(this).html('<i class="fas fa-check"></i>');
+                } else if (step === currentStep) {
+                    $(this).addClass('active');
+                }
+            });
+            
+            $('.step-label').each(function() {
+                const step = $(this).index() + 1;
+                $(this).removeClass('active');
+                
+                if (step === currentStep) {
+                    $(this).addClass('active');
+                }
+            });
+        }
+        
+        function showStep(step) {
+            // Hide all steps
+            $('.register-form-step').removeClass('active').hide();
+            
+            // Show current step
+            $(`.register-form-step[data-step="${step}"]`).addClass('active').fadeIn(300);
+            
+            // Update button visibility
+            updateButtonVisibility();
+            
+            // Update summary on last step
+            if (step === totalSteps) {
+                updateSummary();
+            }
+        }
+        
+        function updateButtonVisibility() {
+            $('#btnPrev').toggle(currentStep > 1);
+            $('#btnNext').toggle(currentStep < totalSteps);
+            $('#btnSubmit').toggle(currentStep === totalSteps);
+        }
+        
+        function nextStep() {
+            if (currentStep < totalSteps && validateStep(currentStep)) {
+                currentStep++;
+                updateProgressSteps();
+                showStep(currentStep);
+            }
+        }
+        
+        function prevStep() {
+            if (currentStep > 1) {
+                currentStep--;
+                updateProgressSteps();
+                showStep(currentStep);
+            }
+        }
+        
+        function validateStep(step) {
+            let isValid = true;
+            
+            switch(step) {
+                case 1:
+                    // Validate required fields in step 1
+                    const fullName = $('#full_name').val().trim();
+                    const email = $('#email').val().trim();
+                    
+                    if (!fullName) {
+                        $('#full_name').addClass('is-invalid');
+                        isValid = false;
+                    }
+                    
+                    if (!email || !isValidEmail(email)) {
+                        $('#email').addClass('is-invalid');
+                        isValid = false;
+                    }
+                    
+                    break;
+                    
+                case 2:
+                    // Validate password step
+                    const password = $('#password').val();
+                    const passwordConfirm = $('#password_confirm').val();
+                    
+                    if (!validatePasswordStrength(password)) {
+                        isValid = false;
+                    }
+                    
+                    if (password !== passwordConfirm) {
+                        $('#password_confirm').addClass('is-invalid');
+                        isValid = false;
+                    }
+                    
+                    break;
+                    
+                case 3:
+                    // Validate terms agreement
+                    if (!$('#termsAgreement').is(':checked')) {
+                        $('#termsAgreement').addClass('is-invalid');
+                        isValid = false;
+                    }
+                    break;
+            }
+            
+            if (!isValid) {
+                PMTI.showToast('Por favor, corrija os erros no formulário', 'error');
+                $('html, body').animate({
+                    scrollTop: $('.register-form-step.active').offset().top - 100
+                }, 500);
+            }
+            
+            return isValid;
+        }
+        
+        function setupEventListeners() {
+            // Next button
+            $('#btnNext').click(nextStep);
+            
+            // Previous button
+            $('#btnPrev').click(prevStep);
+            
+            // Progress step clicks
+            $('.progress-step').click(function() {
+                const step = parseInt($(this).data('step'));
+                if (step < currentStep) {
+                    currentStep = step;
+                    updateProgressSteps();
+                    showStep(currentStep);
+                }
+            });
+            
+            // Toggle password visibility
+            $('#togglePassword').click(function() {
+                const passwordInput = $('#password');
+                const icon = $(this).find('i');
+                
+                if (passwordInput.attr('type') === 'password') {
+                    passwordInput.attr('type', 'text');
+                    icon.removeClass('fa-eye').addClass('fa-eye-slash');
+                } else {
+                    passwordInput.attr('type', 'password');
+                    icon.removeClass('fa-eye-slash').addClass('fa-eye');
+                }
+            });
+            
+            $('#togglePasswordConfirm').click(function() {
+                const passwordInput = $('#password_confirm');
+                const icon = $(this).find('i');
+                
+                if (passwordInput.attr('type') === 'password') {
+                    passwordInput.attr('type', 'text');
+                    icon.removeClass('fa-eye').addClass('fa-eye-slash');
+                } else {
+                    passwordInput.attr('type', 'password');
+                    icon.removeClass('fa-eye-slash').addClass('fa-eye');
+                }
+            });
+            
+            // Clear validation on input
+            $('input').on('input', function() {
+                $(this).removeClass('is-invalid');
+                $(this).siblings('.invalid-feedback').remove();
+            });
+            
+            // Form submission
+            $('#registerForm').submit(function(e) {
+                // Validate all steps
+                for (let i = 1; i <= totalSteps; i++) {
+                    if (!validateStep(i)) {
+                        e.preventDefault();
+                        PMTI.showToast('Por favor, corrija todos os erros no formulário', 'error');
+                        return false;
+                    }
+                }
+                
+                // Show loading
+                PMTI.showLoading('Criando sua conta...');
+            });
+            
+            // Auto-format phone number
+            $('#phone').on('input', function() {
+                formatPhoneNumber($(this));
+            });
+        }
+        
+        function setupPasswordValidation() {
+            const passwordInput = $('#password');
+            const confirmInput = $('#password_confirm');
+            
+            // Password strength check on input
+            passwordInput.on('input', function() {
+                const password = $(this).val();
+                checkPasswordStrength(password);
+                
+                // Check password match
+                if (confirmInput.val()) {
+                    checkPasswordMatch(password, confirmInput.val());
+                }
+            });
+            
+            // Password match check on input
+            confirmInput.on('input', function() {
+                checkPasswordMatch(passwordInput.val(), $(this).val());
+            });
+        }
+        
+        function checkPasswordStrength(password) {
+            const strengthBar = $('#passwordStrengthBar');
+            const strengthText = $('#passwordStrengthText');
+            
+            // Reset requirements
+            $('#passwordRequirements li').removeClass('valid').addClass('invalid')
+                .find('i').removeClass('fa-check-circle').addClass('fa-times-circle');
+            
+            // Check each requirement
+            let score = 0;
+            const requirements = [];
+            
+            // Length requirement
+            if (password.length >= 8) {
+                score++;
+                $('#reqLength').removeClass('invalid').addClass('valid')
+                    .find('i').removeClass('fa-times-circle').addClass('fa-check-circle');
+                requirements.push('length');
+            }
+            
+            // Uppercase requirement
+            if (/[A-Z]/.test(password)) {
+                score++;
+                $('#reqUppercase').removeClass('invalid').addClass('valid')
+                    .find('i').removeClass('fa-times-circle').addClass('fa-check-circle');
+                requirements.push('uppercase');
+            }
+            
+            // Lowercase requirement
+            if (/[a-z]/.test(password)) {
+                score++;
+                $('#reqLowercase').removeClass('invalid').addClass('valid')
+                    .find('i').removeClass('fa-times-circle').addClass('fa-check-circle');
+                requirements.push('lowercase');
+            }
+            
+            // Number requirement
+            if (/\d/.test(password)) {
+                score++;
+                $('#reqNumber').removeClass('invalid').addClass('valid')
+                    .find('i').removeClass('fa-times-circle').addClass('fa-check-circle');
+                requirements.push('number');
+            }
+            
+            // Special character requirement
+            if (/[!@#$%^&*(),.?":{}|<>_-+=]/.test(password)) {
+                score++;
+                $('#reqSpecial').removeClass('invalid').addClass('valid')
+                    .find('i').removeClass('fa-times-circle').addClass('fa-check-circle');
+                requirements.push('special');
+            }
+            
+            // Update strength meter
+            strengthBar.removeClass('weak fair good strong');
+            
+            if (score === 0) {
+                strengthText.text('Digite uma senha');
+            } else if (score <= 2) {
+                strengthBar.addClass('weak');
+                strengthText.text('Fraca');
+                strengthText.css('color', '#dc3545');
+            } else if (score === 3) {
+                strengthBar.addClass('fair');
+                strengthText.text('Razoável');
+                strengthText.css('color', '#ffc107');
+            } else if (score === 4) {
+                strengthBar.addClass('good');
+                strengthText.text('Boa');
+                strengthText.css('color', '#28a745');
+            } else if (score === 5) {
+                strengthBar.addClass('strong');
+                strengthText.text('Forte');
+                strengthText.css('color', '#28a745');
+            }
+        }
+        
+        function checkPasswordMatch(password, confirmPassword) {
+            const matchDiv = $('#passwordMatch');
+            const mismatchDiv = $('#passwordMismatch');
+            
+            if (!password || !confirmPassword) {
+                matchDiv.hide();
+                mismatchDiv.hide();
+                return;
+            }
+            
+            if (password === confirmPassword) {
+                matchDiv.show();
+                mismatchDiv.hide();
+                $('#password_confirm').removeClass('is-invalid');
+            } else {
+                matchDiv.hide();
+                mismatchDiv.show();
+                $('#password_confirm').addClass('is-invalid');
+            }
+        }
+        
+        function validatePasswordStrength(password) {
+            const requirements = [
+                password.length >= 8,
+                /[A-Z]/.test(password),
+                /[a-z]/.test(password),
+                /\d/.test(password),
+                /[!@#$%^&*(),.?":{}|<>_-+=]/.test(password)
+            ];
+            
+            return requirements.every(req => req);
+        }
+        
+        function isValidEmail(email) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailRegex.test(email);
+        }
+        
+        function formatPhoneNumber(input) {
+            let value = input.val().replace(/\D/g, '');
+            
+            if (value.length > 10) {
+                value = value.substring(0, 11);
+                value = value.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');
+            } else if (value.length > 6) {
+                value = value.replace(/^(\d{2})(\d{4})(\d{0,4})$/, '($1) $2-$3');
+            } else if (value.length > 2) {
+                value = value.replace(/^(\d{2})(\d{0,5})$/, '($1) $2');
+            } else if (value.length > 0) {
+                value = value.replace(/^(\d{0,2})$/, '($1');
+            }
+            
+            input.val(value);
+        }
+        
+        function updateSummary() {
+            // Update summary with form data
+            $('#summaryFullName').text($('#full_name').val() || '-');
+            $('#summaryEmail').text($('#email').val() || '-');
+            $('#summaryUsername').text($('#username').val() || '-');
+            $('#summaryCompany').text($('#company').val() || 'Não informado');
+        }
+        
+        function setupFormValidation() {
+            // Email validation
+            $('#email').on('blur', function() {
+                const email = $(this).val().trim();
+                if (email && !isValidEmail(email)) {
+                    $(this).addClass('is-invalid');
+                    $(this).after('<div class="invalid-feedback">Por favor, digite um email válido</div>');
+                }
+            });
+            
+            // Username validation (minimum 3 characters)
+            $('#username').on('blur', function() {
+                const username = $(this).val().trim();
+                if (username && username.length < 3) {
+                    $(this).addClass('is-invalid');
+                    $(this).after('<div class="invalid-feedback">O usuário deve ter pelo menos 3 caracteres</div>');
+                }
+            });
+            
+            // Real-time email validation using API (optional)
+            $('#email').on('blur', function() {
+                const email = $(this).val().trim();
+                if (email && isValidEmail(email)) {
+                    // Check if email is already registered
+                    $.ajax({
+                        url: '/api/check-email',
+                        method: 'POST',
+                        data: { email: email },
+                        success: function(response) {
+                            if (response.exists) {
+                                $('#email').addClass('is-invalid');
+                                $('#email').after('<div class="invalid-feedback">Este email já está registrado</div>');
+                            }
+                        }
+                    });
+                }
+            });
+            
+            // Real-time username validation using API (optional)
+            $('#username').on('blur', function() {
+                const username = $(this).val().trim();
+                if (username && username.length >= 3) {
+                    // Check if username is available
+                    $.ajax({
+                        url: '/api/check-username',
+                        method: 'POST',
+                        data: { username: username },
+                        success: function(response) {
+                            if (response.exists) {
+                                $('#username').addClass('is-invalid');
+                                $('#username').after('<div class="invalid-feedback">Este usuário já está em uso</div>');
+                            }
+                        }
+                    });
+                }
+            });
+        }
+        
+        // Animation on load
+        $('.register-card').css('opacity', 0).animate({opacity: 1}, 500);
+        
+        // Auto-focus on first field
+        $('#full_name').focus();
+    });
+</script>
+{% endblock %}

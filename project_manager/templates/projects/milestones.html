@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+
+{% block title %}Marcos do Projeto - {{ project.name }} - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projetos</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.view_project', project_id=project.id) }}">{{ project.name }}</a></li>
+<li class="breadcrumb-item active">Marcos</li>
+{% endblock %}
+
+{% block page_title %}Marcos do Projeto{% endblock %}
+{% block page_description %}Timeline e acompanhamento dos principais marcos de {{ project.name }}{% endblock %}
+
+{% block page_actions %}
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addMilestoneModal">
+    <i class="fas fa-plus me-2"></i>Novo Marco
+</button>
+<a href="{{ url_for('projects.view_project', project_id=project.id) }}" class="btn btn-outline-secondary">
+    <i class="fas fa-arrow-left me-2"></i>Voltar ao Projeto
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Project Overview -->
+    <div class="col-md-12 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h5 class="card-title mb-2">{{ project.name }}</h5>
+                        <p class="text-muted mb-0">{{ project.description }}</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="d-flex justify-content-end gap-3">
+                            <div>
+                                <small class="text-muted d-block">Progresso Geral</small>
+                                <h4 class="mb-0">{{ project.completion_percentage }}%</h4>
+                            </div>
+                            <div>
+                                <small class="text-muted d-block">Marcos Concluídos</small>
+                                <h4 class="mb-0">{{ milestones|selectattr('status', 'equalto', 'completed')|list|length }}/{{ milestones|length }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Milestones Timeline -->
+    <div class="col-md-12 mb-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-flag-checkered me-2"></i>Timeline de Marcos</h5>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    {% for milestone in milestones|sort(attribute='due_date') %}
+                    <div class="timeline-item {% if milestone.status == 'completed' %}timeline-completed{% elif milestone.status == 'in_progress' %}timeline-active{% endif %}">
+                        <div class="timeline-marker">
+                            <i class="fas {% if milestone.status == 'completed' %}fa-check-circle text-success{% elif milestone.status == 'in_progress' %}fa-spinner fa-spin text-primary{% else %}fa-circle text-muted{% endif %}"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h6 class="mb-1">{{ milestone.name }}</h6>
+                                    <p class="text-muted mb-2">{{ milestone.description }}</p>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge {% if milestone.status == 'completed' %}bg-success{% elif milestone.status == 'in_progress' %}bg-primary{% elif milestone.status == 'pending' %}bg-warning{% else %}bg-secondary{% endif %}">
+                                        {{ milestone.status|replace('_', ' ')|title }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar me-1"></i>
+                                        Data Prevista: {{ milestone.due_date.strftime('%d/%m/%Y') }}
+                                    </small>
+                                </div>
+                                {% if milestone.completed_date %}
+                                <div class="col-md-3">
+                                    <small class="text-success">
+                                        <i class="fas fa-check me-1"></i>
+                                        Concluído em: {{ milestone.completed_date.strftime('%d/%m/%Y') }}
+                                    </small>
+                                </div>
+                                {% endif %}
+                                <div class="col-md-3">
+                                    <small class="text-muted">
+                                        <i class="fas fa-tasks me-1"></i>
+                                        Tarefas: {{ milestone.tasks_count|default(0) }}
+                                    </small>
+                                </div>
+                                <div class="col-md-3 text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="editMilestone({{ milestone.id }})">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    {% if milestone.status != 'completed' %}
+                                    <button type="button" class="btn btn-sm btn-outline-success" onclick="completeMilestone({{ milestone.id }})">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    {% endif %}
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteMilestone({{ milestone.id }})">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            {% if milestone.deliverables %}
+                            <div class="mt-2">
+                                <small class="text-muted fw-bold">Entregas:</small>
+                                <ul class="mb-0 mt-1">
+                                    {% for deliverable in milestone.deliverables %}
+                                    <li><small>{{ deliverable }}</small></li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Milestones Statistics -->
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-flag-checkered fa-3x text-primary mb-3"></i>
+                <h3 class="mb-0">{{ milestones|length }}</h3>
+                <p class="text-muted">Total de Marcos</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                <h3 class="mb-0">{{ milestones|selectattr('status', 'equalto', 'completed')|list|length }}</h3>
+                <p class="text-muted">Marcos Concluídos</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-clock fa-3x text-warning mb-3"></i>
+                <h3 class="mb-0">{{ milestones|selectattr('status', 'equalto', 'in_progress')|list|length }}</h3>
+                <p class="text-muted">Em Andamento</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Milestone Modal -->
+<div class="modal fade" id="addMilestoneModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-flag-checkered me-2"></i>Novo Marco</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('projects.add_milestone', project_id=project.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="milestoneName" class="form-label">Nome do Marco *</label>
+                        <input type="text" class="form-control" id="milestoneName" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="milestoneDescription" class="form-label">Descrição</label>
+                        <textarea class="form-control" id="milestoneDescription" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="milestoneDueDate" class="form-label">Data Prevista *</label>
+                            <input type="date" class="form-control" id="milestoneDueDate" name="due_date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="milestoneStatus" class="form-label">Status</label>
+                            <select class="form-select" id="milestoneStatus" name="status">
+                                <option value="pending">Pendente</option>
+                                <option value="in_progress">Em Andamento</option>
+                                <option value="completed">Concluído</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="milestoneDeliverables" class="form-label">Entregas (uma por linha)</label>
+                        <textarea class="form-control" id="milestoneDeliverables" name="deliverables" rows="4" placeholder="Ex: Documento de requisitos&#10;Protótipo funcional&#10;Testes de aceitação"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Criar Marco</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.timeline {
+    position: relative;
+    padding: 20px 0;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 20px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #e9ecef;
+}
+
+.timeline-item {
+    position: relative;
+    padding-left: 60px;
+    margin-bottom: 30px;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    z-index: 1;
+}
+
+.timeline-content {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    border-left: 4px solid #dee2e6;
+}
+
+.timeline-completed .timeline-content {
+    border-left-color: #28a745;
+    background: #f0fff4;
+}
+
+.timeline-active .timeline-content {
+    border-left-color: #007bff;
+    background: #e7f3ff;
+}
+</style>
+
+<script>
+function editMilestone(milestoneId) {
+    window.location.href = `/projects/{{ project.id }}/milestones/${milestoneId}/edit`;
+}
+
+function completeMilestone(milestoneId) {
+    if (confirm('Deseja marcar este marco como concluído?')) {
+        fetch(`/projects/{{ project.id }}/milestones/${milestoneId}/complete`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+}
+
+function deleteMilestone(milestoneId) {
+    if (confirm('Tem certeza que deseja excluir este marco? Esta ação não pode ser desfeita.')) {
+        fetch(`/projects/{{ project.id }}/milestones/${milestoneId}/delete`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

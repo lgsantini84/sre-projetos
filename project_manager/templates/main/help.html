@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Ajuda - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item active">Ajuda</li>
+{% endblock %}
+
+{% block page_title %}Central de Ajuda{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0"><i class="fas fa-question-circle me-2"></i>Perguntas Frequentes</h5>
+            </div>
+            <div class="card-body">
+                <div class="accordion" id="faqAccordion">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                Como criar um novo projeto?
+                            </button>
+                        </h2>
+                        <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Acesse o menu "Projetos" e clique em "Novo Projeto". Preencha as informações obrigatórias e clique em "Salvar".
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                Como atribuir tarefas aos membros da equipe?
+                            </button>
+                        </h2>
+                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Ao criar ou editar uma tarefa, selecione o responsável no campo "Atribuir a". O membro receberá uma notificação.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                Como visualizar relatórios do projeto?
+                            </button>
+                        </h2>
+                        <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Acesse "Relatórios" no menu principal ou dentro de cada projeto. Você pode gerar relatórios em diversos formatos.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-info text-white py-3">
+                <h5 class="mb-0"><i class="fas fa-book me-2"></i>Guias e Tutoriais</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6><i class="fas fa-rocket text-primary me-2"></i>Primeiros Passos</h6>
+                                <p class="small text-muted">Aprenda o básico do sistema</p>
+                                <a href="#" class="btn btn-sm btn-outline-primary">Ler Guia</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6><i class="fas fa-project-diagram text-success me-2"></i>Gerenciamento de Projetos</h6>
+                                <p class="small text-muted">Guia completo de projetos</p>
+                                <a href="#" class="btn btn-sm btn-outline-success">Ler Guia</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-success text-white py-3">
+                <h6 class="mb-0"><i class="fas fa-headset me-2"></i>Suporte</h6>
+            </div>
+            <div class="card-body">
+                <p>Precisa de ajuda? Entre em contato:</p>
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="fas fa-envelope text-primary me-2"></i>
+                        <a href="mailto:suporte@example.com">suporte@example.com</a>
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-phone text-success me-2"></i>
+                        (11) 1234-5678
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-warning py-3">
+                <h6 class="mb-0"><i class="fas fa-video me-2"></i>Vídeos Tutoriais</h6>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">Assista aos nossos tutoriais em vídeo</p>
+                <a href="#" class="btn btn-outline-warning btn-sm w-100">Ver Vídeos</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

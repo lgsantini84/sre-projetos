@@ -1,0 +1,202 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Manutenção - Administração{% endblock %}
+
+{% block page_icon %}<i class="fas fa-tools"></i>{% endblock %}
+{% block page_title %}Manutenção do Sistema{% endblock %}
+{% block page_subtitle %}Ferramentas de manutenção e otimização{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active">Manutenção</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: #007bff; color: white;">
+                <i class="fas fa-database"></i>
+            </div>
+            <div class="stat-value">{{ system_stats.db_size }}</div>
+            <div class="stat-label">Tamanho do BD</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: #28a745; color: white;">
+                <i class="fas fa-hdd"></i>
+            </div>
+            <div class="stat-value">{{ system_stats.disk_usage }}%</div>
+            <div class="stat-label">Uso de Disco</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: #ffc107; color: white;">
+                <i class="fas fa-memory"></i>
+            </div>
+            <div class="stat-value">{{ system_stats.memory_usage }}%</div>
+            <div class="stat-label">Uso de Memória</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: #dc3545; color: white;">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-value">{{ system_stats.uptime }}</div>
+            <div class="stat-label">Uptime</div>
+        </div>
+    </div>
+</div>
+
+<!-- Maintenance Actions -->
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="admin-card">
+            <div class="card-header">
+                <h3><i class="fas fa-database me-2"></i>Banco de Dados</h3>
+            </div>
+            <div class="list-group list-group-flush">
+                <button type="button" class="list-group-item list-group-item-action" onclick="performMaintenance('optimize_db')">
+                    <i class="fas fa-rocket me-2"></i>Otimizar Banco de Dados
+                </button>
+                <button type="button" class="list-group-item list-group-item-action" onclick="performMaintenance('backup_db')">
+                    <i class="fas fa-save me-2"></i>Fazer Backup
+                </button>
+                <button type="button" class="list-group-item list-group-item-action" onclick="performMaintenance('clean_old_logs')">
+                    <i class="fas fa-broom me-2"></i>Limpar Logs Antigos
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="admin-card">
+            <div class="card-header">
+                <h3><i class="fas fa-file me-2"></i>Arquivos e Cache</h3>
+            </div>
+            <div class="list-group list-group-flush">
+                <button type="button" class="list-group-item list-group-item-action" onclick="performMaintenance('clear_cache')">
+                    <i class="fas fa-trash me-2"></i>Limpar Cache
+                </button>
+                <button type="button" class="list-group-item list-group-item-action" onclick="performMaintenance('clean_temp')">
+                    <i class="fas fa-folder me-2"></i>Limpar Arquivos Temporários
+                </button>
+                <button type="button" class="list-group-item list-group-item-action" onclick="performMaintenance('regenerate_thumbnails')">
+                    <i class="fas fa-image me-2"></i>Regenerar Miniaturas
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="admin-card">
+            <div class="card-header">
+                <h3><i class="fas fa-sync me-2"></i>Sistema</h3>
+            </div>
+            <div class="list-group list-group-flush">
+                <button type="button" class="list-group-item list-group-item-action" onclick="performMaintenance('restart_services')">
+                    <i class="fas fa-redo me-2"></i>Reiniciar Serviços
+                </button>
+                <button type="button" class="list-group-item list-group-item-action" onclick="performMaintenance('check_health')">
+                    <i class="fas fa-heartbeat me-2"></i>Verificar Saúde do Sistema
+                </button>
+                <button type="button" class="list-group-item list-group-item-action" onclick="performMaintenance('update_dependencies')">
+                    <i class="fas fa-download me-2"></i>Atualizar Dependências
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="admin-card">
+            <div class="card-header">
+                <h3><i class="fas fa-shield-alt me-2"></i>Segurança</h3>
+            </div>
+            <div class="list-group list-group-flush">
+                <button type="button" class="list-group-item list-group-item-action" onclick="performMaintenance('scan_vulnerabilities')">
+                    <i class="fas fa-search me-2"></i>Escanear Vulnerabilidades
+                </button>
+                <button type="button" class="list-group-item list-group-item-action" onclick="performMaintenance('update_security')">
+                    <i class="fas fa-lock me-2"></i>Atualizar Segurança
+                </button>
+                <button type="button" class="list-group-item list-group-item-action" onclick="performMaintenance('audit_permissions')">
+                    <i class="fas fa-user-shield me-2"></i>Auditar Permissões
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Maintenance Log -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="admin-card">
+            <div class="card-header">
+                <h3><i class="fas fa-history me-2"></i>Histórico de Manutenção</h3>
+            </div>
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Data/Hora</th>
+                            <th>Ação</th>
+                            <th>Usuário</th>
+                            <th>Status</th>
+                            <th>Duração</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in maintenance_logs %}
+                        <tr>
+                            <td>{{ log.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td>{{ log.action }}</td>
+                            <td>{{ log.user.full_name }}</td>
+                            <td>
+                                <span class="badge-admin badge-admin-{{ log.status == 'success' and 'success' or 'danger' }}">
+                                    {{ log.status|upper }}
+                                </span>
+                            </td>
+                            <td>{{ log.duration }}s</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function performMaintenance(action) {
+    if (confirm(`Deseja executar a ação: ${action.replace('_', ' ')}?`)) {
+        showLoading(`Executando ${action}...`);
+
+        fetch(`/admin/maintenance/${action}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            }
+        })
+        .then(r => r.json())
+        .then(data => {
+            hideLoading();
+            if (data.success) {
+                alert('Ação executada com sucesso!');
+                location.reload();
+            } else {
+                alert('Erro: ' + data.message);
+            }
+        })
+        .catch(err => {
+            hideLoading();
+            alert('Erro ao executar ação: ' + err);
+        });
+    }
+}
+</script>
+{% endblock %}

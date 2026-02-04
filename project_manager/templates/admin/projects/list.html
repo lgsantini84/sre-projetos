@@ -1,0 +1,112 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Projetos - Administração{% endblock %}
+
+{% block page_icon %}<i class="fas fa-project-diagram"></i>{% endblock %}
+{% block page_title %}Gerenciar Projetos{% endblock %}
+{% block page_subtitle %}Administração e controle de todos os projetos do sistema{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active">Projetos</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="admin-card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h3><i class="fas fa-table me-2"></i>Lista de Projetos</h3>
+                    <a href="{{ url_for('projects.create_project') }}" class="btn btn-admin btn-admin-primary">
+                        <i class="fas fa-plus me-2"></i>Novo Projeto
+                    </a>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="table" id="projectsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th>Gerente</th>
+                            <th>Status</th>
+                            <th>Progresso</th>
+                            <th>Início</th>
+                            <th>Término</th>
+                            <th>Orçamento</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for project in projects %}
+                        <tr>
+                            <td>{{ project.id }}</td>
+                            <td>
+                                <strong>{{ project.name }}</strong><br>
+                                <small class="text-muted">{{ project.description|truncate(50) }}</small>
+                            </td>
+                            <td>{{ project.manager.full_name }}</td>
+                            <td><span class="badge-admin badge-admin-{{ project.status_color }}">{{ project.status|upper }}</span></td>
+                            <td>
+                                <div class="progress-admin">
+                                    <div class="progress-bar-admin" style="width: {{ project.completion_percentage }}%"></div>
+                                </div>
+                                <small>{{ project.completion_percentage }}%</small>
+                            </td>
+                            <td>{{ project.start_date.strftime('%d/%m/%Y') }}</td>
+                            <td>{{ project.end_date.strftime('%d/%m/%Y') }}</td>
+                            <td>R$ {{ project.budget|format_currency }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{{ url_for('admin.view_project', project_id=project.id) }}" class="btn btn-admin-sm btn-admin-primary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('projects.edit_project', project_id=project.id) }}" class="btn btn-admin-sm btn-admin-secondary">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-admin-sm btn-admin-danger" onclick="deleteProject({{ project.id }})">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#projectsTable').DataTable({
+        language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/pt-BR.json' },
+        order: [[0, 'desc']],
+        pageLength: 25
+    });
+});
+
+function deleteProject(projectId) {
+    if (confirm('Tem certeza que deseja excluir este projeto? Esta ação não pode ser desfeita!')) {
+        fetch(`/admin/projects/${projectId}/delete`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Erro ao excluir projeto: ' + data.message);
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

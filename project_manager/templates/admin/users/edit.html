@@ -1,0 +1,792 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Editar Usuário{% endblock %}
+
+{% block page_icon %}<i class="fas fa-user-edit"></i>{% endblock %}
+{% block page_title %}Editar Usuário{% endblock %}
+{% block page_subtitle %}Atualizar informações do usuário{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumb-container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.index') }}"><i class="fas fa-home"></i></a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.manage_users') }}">Usuários</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Editar {{ user.username }}</li>
+        </ol>
+    </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- User Info Card -->
+            <div class="admin-card mb-4">
+                <div class="card-header">
+                    <h3><i class="fas fa-info-circle me-2"></i> Informações do Usuário</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-2 text-center mb-3 mb-md-0">
+                            <div class="user-avatar-edit mb-3">
+                                <div id="avatarPreview" class="user-avatar-lg mx-auto mb-2 d-flex align-items-center justify-content-center text-white 
+                                    {% if user.role == 'admin' %}bg-danger
+                                    {% elif user.role == 'project_manager' %}bg-primary
+                                    {% else %}bg-success{% endif %}">
+                                    {{ user.full_name[0]|upper if user.full_name else 'U' }}
+                                </div>
+                                <div class="badge-admin 
+                                    {% if user.role == 'admin' %}badge-admin-danger
+                                    {% elif user.role == 'project_manager' %}badge-admin-primary
+                                    {% else %}badge-admin-success{% endif %}">
+                                    {{ user.role|replace('_', ' ')|title }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <table class="table table-sm">
+                                <tr>
+                                    <th width="120">ID:</th>
+                                    <td>#{{ user.id }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Username:</th>
+                                    <td><strong>{{ user.username }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <th>Nome:</th>
+                                    <td>{{ user.full_name }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Email:</th>
+                                    <td>{{ user.email }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-5">
+                            <table class="table table-sm">
+                                <tr>
+                                    <th width="120">Criado em:</th>
+                                    <td>{{ user.created_at.strftime('%d/%m/%Y %H:%M') if user.created_at else 'N/A' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Último login:</th>
+                                    <td>
+                                        {% if user.last_login %}
+                                            {{ user.last_login.strftime('%d/%m/%Y %H:%M') }}
+                                        {% else %}
+                                            <span class="text-muted">Nunca</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Status:</th>
+                                    <td>
+                                        {% if user.is_active %}
+                                            <span class="badge-admin badge-admin-success">
+                                                <i class="fas fa-check-circle me-1"></i> Ativo
+                                            </span>
+                                        {% else %}
+                                            <span class="badge-admin badge-admin-danger">
+                                                <i class="fas fa-times-circle me-1"></i> Inativo
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Verificado:</th>
+                                    <td>
+                                        {% if user.is_verified %}
+                                            <span class="badge-admin badge-admin-success">
+                                                <i class="fas fa-check-circle me-1"></i> Sim
+                                            </span>
+                                        {% else %}
+                                            <span class="badge-admin badge-admin-warning">
+                                                <i class="fas fa-exclamation-circle me-1"></i> Não
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit Form -->
+            <div class="admin-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-edit me-2"></i> Editar Informações</h3>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="editUserForm">
+                        {{ form.hidden_tag() }}
+                        
+                        <!-- Form Tabs -->
+                        <ul class="nav nav-tabs mb-4" id="editUserTab" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="basic-tab" data-bs-toggle="tab" data-bs-target="#basic" type="button" role="tab">
+                                    <i class="fas fa-user me-2"></i> Básico
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="password-tab" data-bs-toggle="tab" data-bs-target="#password" type="button" role="tab">
+                                    <i class="fas fa-lock me-2"></i> Senha
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="advanced-tab" data-bs-toggle="tab" data-bs-target="#advanced" type="button" role="tab">
+                                    <i class="fas fa-cog me-2"></i> Avançado
+                                </button>
+                            </li>
+                        </ul>
+                        
+                        <div class="tab-content" id="editUserTabContent">
+                            <!-- Basic Information Tab -->
+                            <div class="tab-pane fade show active" id="basic" role="tabpanel">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">
+                                                <i class="fas fa-user me-1"></i> Nome de Usuário <span class="text-danger">*</span>
+                                            </label>
+                                            {{ form.username(class="form-control-admin" + (" is-invalid" if form.username.errors else ""), value=user.username) }}
+                                            {% if form.username.errors %}
+                                                <div class="invalid-feedback">
+                                                    {% for error in form.username.errors %}
+                                                        {{ error }}
+                                                    {% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">
+                                                <i class="fas fa-envelope me-1"></i> Email <span class="text-danger">*</span>
+                                            </label>
+                                            {{ form.email(class="form-control-admin" + (" is-invalid" if form.email.errors else ""), value=user.email) }}
+                                            {% if form.email.errors %}
+                                                <div class="invalid-feedback">
+                                                    {% for error in form.email.errors %}
+                                                        {{ error }}
+                                                    {% endfor %}
+                                                </div>
+                                            {% else %}
+                                                <div class="form-text">
+                                                    {% if not user.is_verified %}
+                                                        <span class="text-warning">
+                                                            <i class="fas fa-exclamation-triangle me-1"></i> Email não verificado
+                                                        </span>
+                                                    {% endif %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">
+                                        <i class="fas fa-id-card me-1"></i> Nome Completo <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.full_name(class="form-control-admin", value=user.full_name) }}
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">
+                                                <i class="fas fa-user-tag me-1"></i> Função <span class="text-danger">*</span>
+                                            </label>
+                                            {{ form.role(class="form-select-admin") }}
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">
+                                                <i class="fas fa-building me-1"></i> Departamento
+                                            </label>
+                                            {{ form.department(class="form-control-admin", value=user.department) }}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">
+                                                <i class="fas fa-briefcase me-1"></i> Cargo
+                                            </label>
+                                            {{ form.position(class="form-control-admin", value=user.position) }}
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">
+                                                <i class="fas fa-phone me-1"></i> Telefone
+                                            </label>
+                                            {{ form.phone(class="form-control-admin", value=user.phone) }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Password Tab -->
+                            <div class="tab-pane fade" id="password" role="tabpanel">
+                                <div class="alert alert-admin alert-admin-info">
+                                    <div class="d-flex">
+                                        <i class="fas fa-info-circle me-2 mt-1"></i>
+                                        <div>
+                                            <strong>Informação:</strong> Deixe o campo de senha em branco para manter a senha atual do usuário.
+                                            Recomenda-se usar senhas com pelo menos 8 caracteres incluindo letras maiúsculas, minúsculas e números.
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <div class="mb-3">
+                                            <label class="form-label">
+                                                <i class="fas fa-key me-1"></i> Nova Senha
+                                            </label>
+                                            {{ form.password(class="form-control-admin", placeholder="Deixe em branco para manter atual") }}
+                                            <div class="form-text">
+                                                Mínimo 6 caracteres
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label d-block">&nbsp;</label>
+                                        <button type="button" class="btn btn-admin btn-admin-secondary w-100" onclick="generatePassword()">
+                                            <i class="fas fa-key me-1"></i> Gerar Senha
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label d-block">Forçar alteração de senha</label>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" id="forcePasswordChange" name="force_password_change">
+                                        <label class="form-check-label" for="forcePasswordChange">
+                                            Usuário deverá alterar a senha no próximo login
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <div class="card border-warning">
+                                    <div class="card-body">
+                                        <h6 class="card-title text-warning">
+                                            <i class="fas fa-exclamation-triangle me-1"></i> Aviso Importante
+                                        </h6>
+                                        <p class="card-text small mb-0">
+                                            Ao alterar a senha, o usuário será desconectado de todas as sessões ativas.
+                                            Certifique-se de comunicar a nova senha ao usuário por um canal seguro.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Advanced Tab -->
+                            <div class="tab-pane fade" id="advanced" role="tabpanel">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label d-block">Status da Conta</label>
+                                            <div class="form-control-admin border-0">
+                                                <div class="form-check form-switch">
+                                                    {{ form.is_active(class="form-check-input", checked=user.is_active) }}
+                                                    <label class="form-check-label" for="is_active">
+                                                        {% if user.is_active %}
+                                                            <span class="text-success">
+                                                                <i class="fas fa-check-circle me-1"></i> Usuário Ativo
+                                                            </span>
+                                                        {% else %}
+                                                            <span class="text-danger">
+                                                                <i class="fas fa-times-circle me-1"></i> Usuário Inativo
+                                                            </span>
+                                                        {% endif %}
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="form-text">
+                                                Usuários inativos não podem acessar o sistema
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label d-block">Status de Verificação</label>
+                                            <div class="form-control-admin border-0">
+                                                <div class="form-check form-switch">
+                                                    {{ form.is_verified(class="form-check-input", checked=user.is_verified) }}
+                                                    <label class="form-check-label" for="is_verified">
+                                                        {% if user.is_verified %}
+                                                            <span class="text-success">
+                                                                <i class="fas fa-check-circle me-1"></i> Email Verificado
+                                                            </span>
+                                                        {% else %}
+                                                            <span class="text-warning">
+                                                                <i class="fas fa-exclamation-circle me-1"></i> Email Não Verificado
+                                                            </span>
+                                                        {% endif %}
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="form-text">
+                                                {% if not user.is_verified %}
+                                                    <button type="button" class="btn btn-sm btn-outline-warning mt-1" onclick="sendVerificationEmail()">
+                                                        <i class="fas fa-paper-plane me-1"></i> Reenviar email de verificação
+                                                    </button>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">
+                                        <i class="fas fa-file-alt me-1"></i> Biografia
+                                    </label>
+                                    {{ form.bio(class="form-control-admin", rows="4", value=user.bio) }}
+                                    <div class="form-text">
+                                        Breve descrição sobre o usuário (até 500 caracteres)
+                                    </div>
+                                </div>
+                                
+                                <!-- Danger Zone -->
+                                <div class="card border-danger mt-4">
+                                    <div class="card-header bg-danger text-white">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-exclamation-triangle me-2"></i> Zona de Perigo
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <h6 class="text-danger">Ações Irreversíveis</h6>
+                                        <p class="card-text small mb-3">
+                                            Estas ações podem afetar permanentemente a conta do usuário.
+                                            Execute com cuidado.
+                                        </p>
+                                        
+                                        <div class="d-flex flex-wrap gap-2">
+                                            {% if user.id != current_user.id %}
+                                                <!-- Impersonate Button -->
+                                                <a href="{{ url_for('admin.impersonate_user', user_id=user.id) }}" 
+                                                   class="btn btn-outline-info btn-sm" 
+                                                   onclick="return confirm('Acessar como este usuário? Você será redirecionado para o dashboard principal.')">
+                                                    <i class="fas fa-user-secret me-1"></i> Acessar como
+                                                </a>
+                                                
+                                                <!-- Delete/Deactivate Button -->
+                                                {% if user.is_active %}
+                                                    <button type="button" class="btn btn-outline-danger btn-sm" 
+                                                            onclick="confirmDeactivate()">
+                                                        <i class="fas fa-user-slash me-1"></i> Desativar Conta
+                                                    </button>
+                                                {% else %}
+                                                    <form method="POST" action="{{ url_for('admin.reactivate_user', user_id=user.id) }}" 
+                                                          class="d-inline" 
+                                                          onsubmit="return confirm('Reativar conta deste usuário?')">
+                                                        <button type="submit" class="btn btn-outline-success btn-sm">
+                                                            <i class="fas fa-user-check me-1"></i> Reativar Conta
+                                                        </button>
+                                                    </form>
+                                                {% endif %}
+                                            {% else %}
+                                                <div class="alert alert-warning small mb-0">
+                                                    <i class="fas fa-info-circle me-1"></i>
+                                                    Você não pode executar ações em sua própria conta.
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Form Actions -->
+                        <div class="mt-4 pt-3 border-top">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <a href="{{ url_for('admin.manage_users') }}" class="btn btn-admin btn-admin-secondary">
+                                        <i class="fas fa-times me-1"></i> Cancelar
+                                    </a>
+                                </div>
+                                <div>
+                                    <button type="reset" class="btn btn-admin btn-admin-warning me-2">
+                                        <i class="fas fa-redo me-1"></i> Desfazer Alterações
+                                    </button>
+                                    {{ form.submit(class="btn btn-admin btn-admin-primary", value="Atualizar Usuário") }}
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Deactivation Modal -->
+<div class="modal fade" id="deactivateModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-user-slash me-2"></i> Desativar Conta
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger">
+                    <h6><i class="fas fa-exclamation-triangle me-2"></i> ATENÇÃO</h6>
+                    <p class="mb-0">Você está prestes a desativar a conta de <strong>{{ user.full_name }}</strong>.</p>
+                </div>
+                
+                <p>Esta ação irá:</p>
+                <ul>
+                    <li>Impedir o acesso do usuário ao sistema</li>
+                    <li>Mantém todos os dados do usuário no sistema</li>
+                    <li>O usuário poderá ser reativado posteriormente</li>
+                </ul>
+                
+                <div class="mb-3">
+                    <label class="form-label">Motivo da desativação (opcional):</label>
+                    <textarea class="form-control" id="deactivationReason" rows="3" 
+                              placeholder="Ex: Pedido de saída, término de contrato..."></textarea>
+                </div>
+                
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="confirmDeactivation">
+                    <label class="form-check-label" for="confirmDeactivation">
+                        Confirmo que desejo desativar esta conta
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" 
+                      id="deactivateForm">
+                    <button type="submit" class="btn btn-danger" id="confirmDeactivateBtn" disabled>
+                        <i class="fas fa-user-slash me-1"></i> Confirmar Desativação
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .user-avatar-lg {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        font-size: 2.5rem;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        transition: all 0.3s ease;
+    }
+    
+    .user-avatar-lg:hover {
+        transform: scale(1.05);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    }
+    
+    .nav-tabs .nav-link {
+        border-radius: 8px 8px 0 0;
+        padding: 12px 20px;
+        font-weight: 500;
+        border: 1px solid transparent;
+        color: #666;
+        transition: all 0.3s ease;
+    }
+    
+    .nav-tabs .nav-link:hover {
+        color: var(--secondary-color);
+        border-color: transparent;
+    }
+    
+    .nav-tabs .nav-link.active {
+        color: var(--secondary-color);
+        background-color: white;
+        border-color: #dee2e6 #dee2e6 white;
+        font-weight: 600;
+    }
+    
+    .tab-content {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-top: none;
+        border-radius: 0 0 8px 8px;
+        padding: 25px;
+    }
+    
+    .table-sm th {
+        font-weight: 500;
+        color: #666;
+    }
+    
+    .table-sm td {
+        color: #333;
+    }
+    
+    .form-check-input:checked {
+        background-color: var(--secondary-color);
+        border-color: var(--secondary-color);
+    }
+    
+    .form-switch .form-check-input {
+        width: 3em;
+        height: 1.5em;
+    }
+    
+    .border-danger {
+        border-color: var(--danger-color) !important;
+    }
+    
+    .border-warning {
+        border-color: var(--warning-color) !important;
+    }
+    
+    .badge-admin {
+        font-size: 0.8rem;
+        padding: 6px 12px;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Update role select to current user role
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set current role
+        const currentRole = "{{ user.role }}";
+        document.querySelector('#role').value = currentRole;
+        
+        // Set form switch states
+        document.querySelector('#is_active').checked = {{ 'true' if user.is_active else 'false' }};
+        document.querySelector('#is_verified').checked = {{ 'true' if user.is_verified else 'false' }};
+        
+        // Update avatar preview when role changes
+        document.querySelector('#role').addEventListener('change', updateAvatarPreview);
+        
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+    
+    // Update avatar preview based on role
+    function updateAvatarPreview() {
+        const roleSelect = document.querySelector('#role');
+        const role = roleSelect.options[roleSelect.selectedIndex].value;
+        const avatar = document.getElementById('avatarPreview');
+        
+        // Remove all role classes
+        avatar.classList.remove('bg-danger', 'bg-primary', 'bg-success');
+        
+        // Add appropriate class
+        if (role === 'admin') {
+            avatar.classList.add('bg-danger');
+        } else if (role === 'project_manager') {
+            avatar.classList.add('bg-primary');
+        } else {
+            avatar.classList.add('bg-success');
+        }
+    }
+    
+    // Generate random password
+    function generatePassword() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+        let password = '';
+        for (let i = 0; i < 12; i++) {
+            password += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        document.querySelector('#password').value = password;
+        
+        // Show confirmation toast
+        showToast('Senha gerada com sucesso!', 'success');
+    }
+    
+    // Show toast notification
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast align-items-center text-white bg-${type} border-0 position-fixed bottom-0 end-0 m-3`;
+        toast.setAttribute('role', 'alert');
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        `;
+        document.body.appendChild(toast);
+        
+        const bsToast = new bootstrap.Toast(toast);
+        bsToast.show();
+        
+        // Remove after hiding
+        toast.addEventListener('hidden.bs.toast', function () {
+            document.body.removeChild(toast);
+        });
+    }
+    
+    // Confirm deactivation
+    function confirmDeactivate() {
+        const modal = new bootstrap.Modal(document.getElementById('deactivateModal'));
+        modal.show();
+        
+        // Enable/disable confirm button based on checkbox
+        const confirmCheckbox = document.getElementById('confirmDeactivation');
+        const confirmButton = document.getElementById('confirmDeactivateBtn');
+        
+        confirmCheckbox.addEventListener('change', function() {
+            confirmButton.disabled = !this.checked;
+        });
+        
+        // Add reason to form if provided
+        confirmButton.addEventListener('click', function() {
+            const reason = document.getElementById('deactivationReason').value;
+            if (reason) {
+                const form = document.getElementById('deactivateForm');
+                const reasonInput = document.createElement('input');
+                reasonInput.type = 'hidden';
+                reasonInput.name = 'deactivation_reason';
+                reasonInput.value = reason;
+                form.appendChild(reasonInput);
+            }
+        });
+    }
+    
+    // Send verification email
+    function sendVerificationEmail() {
+        if (confirm('Deseja reenviar o email de verificação para {{ user.email }}?')) {
+            showLoading('Enviando email de verificação...');
+            
+            // Simulate API call
+            setTimeout(() => {
+                hideLoading();
+                showToast('Email de verificação enviado com sucesso!', 'success');
+            }, 1500);
+        }
+    }
+    
+    // Form validation
+    document.getElementById('editUserForm').addEventListener('submit', function(e) {
+        const username = document.querySelector('#username').value;
+        const email = document.querySelector('#email').value;
+        const fullName = document.querySelector('#full_name').value;
+        
+        if (!username || !email || !fullName) {
+            e.preventDefault();
+            showToast('Por favor, preencha todos os campos obrigatórios.', 'warning');
+            return false;
+        }
+        
+        // Validate email
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            e.preventDefault();
+            showToast('Por favor, insira um email válido.', 'warning');
+            return false;
+        }
+        
+        // Check if password is being changed and validate
+        const password = document.querySelector('#password').value;
+        if (password && password.length < 6) {
+            e.preventDefault();
+            showToast('A senha deve ter pelo menos 6 caracteres.', 'warning');
+            return false;
+        }
+        
+        return true;
+    });
+    
+    // Reset form confirmation
+    document.querySelector('button[type="reset"]').addEventListener('click', function(e) {
+        if (!confirm('Tem certeza que deseja desfazer todas as alterações?')) {
+            e.preventDefault();
+        }
+    });
+    
+    // Tab navigation with URL hash
+    window.addEventListener('load', function() {
+        // Check for hash in URL
+        const hash = window.location.hash;
+        if (hash) {
+            const tab = document.querySelector(`[data-bs-target="${hash}"]`);
+            if (tab) {
+                const bsTab = new bootstrap.Tab(tab);
+                bsTab.show();
+            }
+        }
+        
+        // Update URL when tab changes
+        document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(tab => {
+            tab.addEventListener('shown.bs.tab', function (e) {
+                const target = e.target.getAttribute('data-bs-target');
+                window.location.hash = target;
+            });
+        });
+    });
+    
+    // Character counter for bio
+    const bioField = document.querySelector('#bio');
+    if (bioField) {
+        const charCounter = document.createElement('div');
+        charCounter.className = 'form-text text-end';
+        charCounter.id = 'charCounter';
+        bioField.parentNode.appendChild(charCounter);
+        
+        function updateCharCounter() {
+            const length = bioField.value.length;
+            charCounter.textContent = `${length}/500 caracteres`;
+            
+            if (length > 450) {
+                charCounter.classList.add('text-warning');
+            } else {
+                charCounter.classList.remove('text-warning');
+            }
+            
+            if (length > 500) {
+                charCounter.classList.add('text-danger');
+                bioField.classList.add('is-invalid');
+            } else {
+                charCounter.classList.remove('text-danger');
+                bioField.classList.remove('is-invalid');
+            }
+        }
+        
+        bioField.addEventListener('input', updateCharCounter);
+        updateCharCounter(); // Initial count
+    }
+    
+    // Phone number formatting
+    const phoneField = document.querySelector('#phone');
+    if (phoneField) {
+        phoneField.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length > 10) {
+                value = value.replace(/^(\d{2})(\d{5})(\d{4}).*/, '($1) $2-$3');
+            } else if (value.length > 6) {
+                value = value.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');
+            } else if (value.length > 2) {
+                value = value.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
+            } else if (value.length > 0) {
+                value = value.replace(/^(\d*)/, '($1');
+            }
+            e.target.value = value;
+        });
+    }
+</script>
+{% endblock %}

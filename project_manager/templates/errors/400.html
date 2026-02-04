@@ -1,0 +1,955 @@
+{% extends "base.html" %}
+
+{% block title %}Requisição Inválida (400) - {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .error-container {
+        min-height: calc(100vh - 300px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1rem;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    }
+    
+    .error-card {
+        width: 100%;
+        max-width: 600px;
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+        background: white;
+        animation: fadeIn 0.8s ease;
+    }
+    
+    .error-header {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 100%);
+        color: white;
+        padding: 3rem 2rem;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .error-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: pulse 3s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); opacity: 0.5; }
+        50% { transform: scale(1.1); opacity: 0.8; }
+    }
+    
+    .error-icon {
+        font-size: 5rem;
+        margin-bottom: 1.5rem;
+        color: white;
+        position: relative;
+        z-index: 1;
+        animation: bounce 2s infinite;
+    }
+    
+    @keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+    
+    .error-code {
+        font-size: 8rem;
+        font-weight: 900;
+        margin-bottom: 0;
+        line-height: 1;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        position: relative;
+        z-index: 1;
+    }
+    
+    .error-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .error-subtitle {
+        font-size: 1.25rem;
+        opacity: 0.9;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .error-body {
+        padding: 3rem 2rem;
+        position: relative;
+    }
+    
+    .error-message {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .error-message h3 {
+        color: #495057;
+        margin-bottom: 1rem;
+        font-weight: 600;
+    }
+    
+    .error-message p {
+        color: #6c757d;
+        font-size: 1.1rem;
+        line-height: 1.6;
+        margin-bottom: 1.5rem;
+    }
+    
+    .error-details {
+        background-color: #f8f9fa;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        border-left: 4px solid #ff6b6b;
+    }
+    
+    .error-details h4 {
+        color: #495057;
+        margin-bottom: 1rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .error-details h4 i {
+        color: #ff6b6b;
+    }
+    
+    .error-details ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .error-details li {
+        padding: 0.5rem 0;
+        color: #6c757d;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        font-size: 0.95rem;
+    }
+    
+    .error-details li i {
+        color: #ff6b6b;
+        margin-top: 0.25rem;
+        flex-shrink: 0;
+    }
+    
+    .error-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        justify-content: center;
+        margin-bottom: 2rem;
+    }
+    
+    .error-btn {
+        padding: 0.75rem 2rem;
+        border-radius: 10px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-width: 180px;
+        text-align: center;
+    }
+    
+    .error-btn-primary {
+        background: linear-gradient(135deg, #4361ee 0%, #3a56d4 100%);
+        color: white;
+        border: none;
+    }
+    
+    .error-btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(67, 97, 238, 0.3);
+        color: white;
+        text-decoration: none;
+    }
+    
+    .error-btn-secondary {
+        background: white;
+        color: #4361ee;
+        border: 2px solid #4361ee;
+    }
+    
+    .error-btn-secondary:hover {
+        background: #4361ee;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(67, 97, 238, 0.2);
+        text-decoration: none;
+    }
+    
+    .error-btn-outline {
+        background: transparent;
+        color: #6c757d;
+        border: 2px solid #dee2e6;
+    }
+    
+    .error-btn-outline:hover {
+        background: #f8f9fa;
+        color: #495057;
+        border-color: #adb5bd;
+        transform: translateY(-2px);
+        text-decoration: none;
+    }
+    
+    .technical-info {
+        margin-top: 3rem;
+        padding-top: 2rem;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .technical-info h4 {
+        color: #495057;
+        margin-bottom: 1rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .technical-info h4 i {
+        color: #6c757d;
+    }
+    
+    .technical-details {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 1rem;
+        font-family: 'Courier New', monospace;
+        font-size: 0.875rem;
+        color: #495057;
+        overflow-x: auto;
+        max-height: 200px;
+        overflow-y: auto;
+    }
+    
+    .debug-info {
+        margin-top: 1rem;
+        font-size: 0.75rem;
+        color: #adb5bd;
+        text-align: center;
+    }
+    
+    .debug-toggle {
+        color: #4361ee;
+        cursor: pointer;
+        text-decoration: underline;
+        font-size: 0.875rem;
+    }
+    
+    .debug-toggle:hover {
+        text-decoration: none;
+    }
+    
+    .error-features {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-top: 3rem;
+        padding-top: 2rem;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .feature-card {
+        text-align: center;
+        padding: 1.5rem;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+    }
+    
+    .feature-icon {
+        font-size: 2rem;
+        color: #4361ee;
+        margin-bottom: 1rem;
+    }
+    
+    .feature-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.5rem;
+    }
+    
+    .feature-description {
+        font-size: 0.875rem;
+        color: #6c757d;
+        line-height: 1.4;
+    }
+    
+    .contact-support {
+        text-align: center;
+        margin-top: 2rem;
+        padding: 1.5rem;
+        background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+        border-radius: 10px;
+        border-left: 4px solid #2196f3;
+    }
+    
+    .contact-support h4 {
+        color: #1976d2;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+    }
+    
+    .contact-support p {
+        color: #0d47a1;
+        margin-bottom: 1rem;
+        font-size: 0.95rem;
+    }
+    
+    .contact-support a {
+        color: #1976d2;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    
+    .contact-support a:hover {
+        text-decoration: underline;
+    }
+    
+    .search-suggestions {
+        margin-top: 2rem;
+        padding: 1.5rem;
+        background: #f8f9fa;
+        border-radius: 10px;
+    }
+    
+    .search-suggestions h4 {
+        color: #495057;
+        margin-bottom: 1rem;
+        font-weight: 600;
+    }
+    
+    .search-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    
+    .search-link {
+        padding: 0.5rem 1rem;
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 20px;
+        color: #495057;
+        text-decoration: none;
+        font-size: 0.875rem;
+        transition: all 0.2s ease;
+    }
+    
+    .search-link:hover {
+        background: #4361ee;
+        color: white;
+        border-color: #4361ee;
+        text-decoration: none;
+        transform: translateY(-2px);
+    }
+    
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .error-container {
+            padding: 1rem;
+        }
+        
+        .error-card {
+            border-radius: 15px;
+        }
+        
+        .error-header {
+            padding: 2rem 1rem;
+        }
+        
+        .error-body {
+            padding: 2rem 1rem;
+        }
+        
+        .error-code {
+            font-size: 6rem;
+        }
+        
+        .error-title {
+            font-size: 2rem;
+        }
+        
+        .error-subtitle {
+            font-size: 1.1rem;
+        }
+        
+        .error-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        
+        .error-btn {
+            width: 100%;
+        }
+        
+        .error-features {
+            grid-template-columns: 1fr;
+        }
+        
+        .technical-details {
+            font-size: 0.75rem;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .error-code {
+            font-size: 4rem;
+        }
+        
+        .error-title {
+            font-size: 1.75rem;
+        }
+        
+        .error-subtitle {
+            font-size: 1rem;
+        }
+        
+        .error-icon {
+            font-size: 3rem;
+        }
+    }
+    
+    /* Animations */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes slideIn {
+        from { transform: translateX(-20px); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    
+    .animate-in {
+        animation: slideIn 0.5s ease forwards;
+    }
+    
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+    
+    /* Dark Theme Support */
+    [data-theme="dark"] .error-card {
+        background-color: #1e1e1e;
+    }
+    
+    [data-theme="dark"] .error-body {
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .error-message h3 {
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .error-message p {
+        color: #b0b0b0;
+    }
+    
+    [data-theme="dark"] .error-details {
+        background-color: #2a2a2a;
+    }
+    
+    [data-theme="dark"] .error-details h4 {
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .error-details li {
+        color: #b0b0b0;
+    }
+    
+    [data-theme="dark"] .feature-card {
+        background: linear-gradient(135deg, #2a2a2a 0%, #333333 100%);
+    }
+    
+    [data-theme="dark"] .feature-title {
+        color: #e0e0e0;
+    }
+    
+    [data-theme="dark"] .feature-description {
+        color: #b0b0b0;
+    }
+    
+    [data-theme="dark"] .contact-support {
+        background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+    }
+    
+    [data-theme="dark"] .contact-support h4,
+    [data-theme="dark"] .contact-support p,
+    [data-theme="dark"] .contact-support a {
+        color: #bbdefb;
+    }
+    
+    [data-theme="dark"] .search-suggestions {
+        background-color: #2a2a2a;
+    }
+    
+    [data-theme="dark"] .search-link {
+        background-color: #333333;
+        color: #e0e0e0;
+        border-color: #444444;
+    }
+    
+    [data-theme="dark"] .search-link:hover {
+        background-color: #4361ee;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="error-container">
+    <div class="error-card">
+        <!-- Error Header -->
+        <div class="error-header">
+            <div class="error-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h1 class="error-code">400</h1>
+            <h2 class="error-title">Requisição Inválida</h2>
+            <p class="error-subtitle">O servidor não conseguiu processar sua solicitação</p>
+        </div>
+
+        <!-- Error Body -->
+        <div class="error-body">
+            <!-- Error Message -->
+            <div class="error-message animate-in">
+                <h3>Oops! Algo deu errado</h3>
+                <p>
+                    O servidor não conseguiu entender a solicitação que você fez. 
+                    Isso geralmente ocorre quando há um problema com a estrutura da requisição.
+                </p>
+            </div>
+
+            <!-- Error Details -->
+            <div class="error-details animate-in delay-1">
+                <h4>
+                    <i class="fas fa-info-circle"></i>
+                    Possíveis causas:
+                </h4>
+                <ul>
+                    <li>
+                        <i class="fas fa-times-circle"></i>
+                        <span>Formulário enviado com dados mal formatados</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-times-circle"></i>
+                        <span>Requisição com sintaxe inválida ou incompleta</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-times-circle"></i>
+                        <span>Upload de arquivo muito grande ou tipo não suportado</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-times-circle"></i>
+                        <span>Problemas com cookies ou sessão do navegador</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-times-circle"></i>
+                        <span>Caracteres especiais ou símbolos inválidos na URL</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="error-actions animate-in delay-2">
+                <a href="{{ url_for('main.dashboard') }}" class="error-btn error-btn-primary">
+                    <i class="fas fa-home me-2"></i>
+                    Voltar ao Dashboard
+                </a>
+                <a href="javascript:history.back()" class="error-btn error-btn-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>
+                    Voltar à Página Anterior
+                </a>
+                <a href="{{ url_for('main.help') }}" class="error-btn error-btn-outline">
+                    <i class="fas fa-question-circle me-2"></i>
+                    Ajuda e Suporte
+                </a>
+            </div>
+
+            <!-- Quick Fixes -->
+            <div class="search-suggestions animate-in delay-3">
+                <h4>Tente estas soluções rápidas:</h4>
+                <div class="search-links">
+                    <a href="javascript:location.reload()" class="search-link">
+                        <i class="fas fa-redo me-1"></i> Recarregar a página
+                    </a>
+                    <a href="javascript:void(0)" onclick="clearCache()" class="search-link">
+                        <i class="fas fa-trash-alt me-1"></i> Limpar cache
+                    </a>
+                    <a href="javascript:void(0)" onclick="checkForm()" class="search-link">
+                        <i class="fas fa-check-square me-1"></i> Verificar formulários
+                    </a>
+                    <a href="{{ url_for('auth.login') }}" class="search-link">
+                        <i class="fas fa-sign-in-alt me-1"></i> Fazer login novamente
+                    </a>
+                </div>
+            </div>
+
+            <!-- Technical Information (Conditional) -->
+            {% if config.ENV == 'development' and error %}
+            <div class="technical-info animate-in delay-3">
+                <h4>
+                    <i class="fas fa-code me-2"></i>
+                    Informações Técnicas (Desenvolvimento)
+                </h4>
+                <div class="technical-details">
+                    <pre><code>
+Error: 400 Bad Request
+Timestamp: {{ now().strftime('%Y-%m-%d %H:%M:%S') }}
+Path: {{ request.path }}
+Method: {{ request.method }}
+User Agent: {{ request.user_agent }}
+IP Address: {{ request.remote_addr }}
+
+{% if error %}
+Message: {{ error.description if error.description else error }}
+{% endif %}
+
+{% if request.args %}
+Query Parameters:
+{% for key, value in request.args.items() %}
+  {{ key }}: {{ value }}
+{% endfor %}
+{% endif %}
+
+{% if request.form %}
+Form Data:
+{% for key, value in request.form.items() %}
+  {{ key }}: {{ value }}
+{% endfor %}
+{% endif %}
+                    </code></pre>
+                </div>
+                <div class="debug-info">
+                    <p>
+                        Estas informações são visíveis apenas em modo de desenvolvimento.
+                        <a href="#" class="debug-toggle" onclick="toggleDebug()">Ocultar detalhes</a>
+                    </p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Features -->
+            <div class="error-features animate-in delay-4">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h5 class="feature-title">Segurança</h5>
+                    <p class="feature-description">
+                        Este erro pode ser um mecanismo de segurança para evitar solicitações maliciosas.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-bug"></i>
+                    </div>
+                    <h5 class="feature-title">Relatar Problema</h5>
+                    <p class="feature-description">
+                        Se o erro persistir, entre em contato com nossa equipe de suporte.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <h5 class="feature-title">Dica</h5>
+                    <p class="feature-description">
+                        Verifique se todos os campos do formulário foram preenchidos corretamente.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Contact Support -->
+            <div class="contact-support animate-in delay-4">
+                <h4>Precisa de ajuda?</h4>
+                <p>
+                    Nossa equipe de suporte está disponível para ajudá-lo a resolver este problema.
+                </p>
+                <p>
+                    <i class="fas fa-envelope me-1"></i>
+                    Envie um email para: 
+                    <a href="mailto:suporte@projectmanager.com">suporte@projectmanager.com</a>
+                </p>
+                <p class="mt-2 small">
+                    <i class="fas fa-clock me-1"></i>
+                    Horário de atendimento: Segunda a Sexta, 9h às 18h
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal fade" id="reportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Relatar Problema</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="reportForm">
+                    <div class="mb-3">
+                        <label for="reportEmail" class="form-label">Seu Email</label>
+                        <input type="email" class="form-control" id="reportEmail" 
+                               placeholder="seu@email.com" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="reportDescription" class="form-label">Descrição do Problema</label>
+                        <textarea class="form-control" id="reportDescription" 
+                                  rows="4" placeholder="Descreva o que aconteceu antes do erro..."
+                                  required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="reportSteps" class="form-label">Passos para reproduzir</label>
+                        <textarea class="form-control" id="reportSteps" 
+                                  rows="3" placeholder="O que você estava fazendo quando o erro ocorreu?"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="submitReport()">Enviar Relatório</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Add fade-in animation to elements
+        $('.animate-in').each(function(index) {
+            $(this).css('opacity', '0');
+            setTimeout(() => {
+                $(this).animate({ opacity: 1 }, 500);
+            }, index * 100);
+        });
+
+        // Initialize error page functionality
+        initErrorPage();
+    });
+
+    function initErrorPage() {
+        // Add click handlers for quick fix buttons
+        $('.search-link').click(function(e) {
+            if (!$(this).attr('href').startsWith('javascript:')) {
+                return;
+            }
+            
+            const action = $(this).find('i').attr('class').split(' ')[1];
+            
+            switch(action) {
+                case 'fa-redo':
+                    handleReload();
+                    break;
+                case 'fa-trash-alt':
+                    handleClearCache();
+                    break;
+                case 'fa-check-square':
+                    handleCheckForm();
+                    break;
+            }
+        });
+
+        // Report error button
+        $('#reportError').click(function() {
+            $('#reportModal').modal('show');
+        });
+    }
+
+    function handleReload() {
+        PMTI.showLoading('Recarregando página...');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    }
+
+    function handleClearCache() {
+        PMTI.showLoading('Limpando cache...');
+        
+        // Clear localStorage items related to the app
+        const keys = Object.keys(localStorage);
+        keys.forEach(key => {
+            if (key.startsWith('pmti_') || key.includes('cache')) {
+                localStorage.removeItem(key);
+            }
+        });
+        
+        // Clear sessionStorage
+        sessionStorage.clear();
+        
+        // Delete IndexedDB databases
+        if ('indexedDB' in window) {
+            indexedDB.databases().then(dbs => {
+                dbs.forEach(db => {
+                    if (db.name.includes('pmti') || db.name.includes('project')) {
+                        indexedDB.deleteDatabase(db.name);
+                    }
+                });
+            });
+        }
+        
+        setTimeout(() => {
+            PMTI.hideLoading();
+            PMTI.showToast('Cache limpo com sucesso!', 'success');
+            
+            // Ask to reload
+            if (confirm('Cache limpo! Deseja recarregar a página?')) {
+                window.location.reload();
+            }
+        }, 1500);
+    }
+
+    function handleCheckForm() {
+        PMTI.showLoading('Verificando formulários...');
+        
+        // Check for any forms on the page
+        const forms = document.querySelectorAll('form');
+        let hasErrors = false;
+        
+        forms.forEach(form => {
+            // Check required fields
+            const requiredFields = form.querySelectorAll('[required]');
+            requiredFields.forEach(field => {
+                if (!field.value.trim()) {
+                    field.classList.add('is-invalid');
+                    hasErrors = true;
+                }
+            });
+            
+            // Check email fields
+            const emailFields = form.querySelectorAll('input[type="email"]');
+            emailFields.forEach(field => {
+                if (field.value && !isValidEmail(field.value)) {
+                    field.classList.add('is-invalid');
+                    hasErrors = true;
+                }
+            });
+        });
+        
+        setTimeout(() => {
+            PMTI.hideLoading();
+            
+            if (hasErrors) {
+                PMTI.showToast('Foram encontrados erros nos formulários. Verifique os campos em vermelho.', 'warning');
+            } else if (forms.length > 0) {
+                PMTI.showToast('Todos os formulários estão válidos!', 'success');
+            } else {
+                PMTI.showToast('Nenhum formulário encontrado nesta página.', 'info');
+            }
+        }, 1000);
+    }
+
+    function isValidEmail(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    }
+
+    function toggleDebug() {
+        $('.technical-info').slideToggle();
+        const toggleBtn = $('.debug-toggle');
+        if (toggleBtn.text() === 'Ocultar detalhes') {
+            toggleBtn.text('Mostrar detalhes');
+        } else {
+            toggleBtn.text('Ocultar detalhes');
+        }
+    }
+
+    function submitReport() {
+        const email = $('#reportEmail').val();
+        const description = $('#reportDescription').val();
+        
+        if (!email || !description) {
+            PMTI.showToast('Por favor, preencha todos os campos obrigatórios.', 'error');
+            return;
+        }
+        
+        PMTI.showLoading('Enviando relatório...');
+        
+        // In a real application, this would send to your backend
+        // For now, we'll simulate a successful submission
+        setTimeout(() => {
+            PMTI.hideLoading();
+            $('#reportModal').modal('hide');
+            PMTI.showToast('Relatório enviado com sucesso! Entraremos em contato em breve.', 'success');
+            
+            // Clear form
+            $('#reportEmail').val('');
+            $('#reportDescription').val('');
+            $('#reportSteps').val('');
+        }, 2000);
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        // Alt + R to reload
+        if (e.altKey && e.key === 'r') {
+            e.preventDefault();
+            window.location.reload();
+        }
+        
+        // Alt + H for home
+        if (e.altKey && e.key === 'h') {
+            e.preventDefault();
+            window.location.href = "{{ url_for('main.dashboard') }}";
+        }
+        
+        // Alt + B for back
+        if (e.altKey && e.key === 'b') {
+            e.preventDefault();
+            window.history.back();
+        }
+    });
+
+    // Auto-focus on report email when modal opens
+    $('#reportModal').on('shown.bs.modal', function() {
+        $('#reportEmail').focus();
+    });
+
+    // Log error for analytics (in production)
+    if (typeof gtag !== 'undefined') {
+        gtag('event', 'exception', {
+            'description': '400 Bad Request',
+            'fatal': false
+        });
+    }
+</script>
+{% endblock %}

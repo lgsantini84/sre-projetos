@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Dashboard de Relatórios - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item active">Relatórios</li>
+{% endblock %}
+
+{% block page_title %}Dashboard de Relatórios{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <a href="{{ url_for('reports.executive') }}" class="btn btn-primary">
+        <i class="fas fa-chart-line me-2"></i>Relatório Executivo
+    </a>
+    <a href="{{ url_for('reports.custom') }}" class="btn btn-outline-primary">
+        <i class="fas fa-cog me-2"></i>Relatório Personalizado
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-primary">
+            <div class="card-body text-center">
+                <i class="fas fa-project-diagram fa-2x text-primary mb-2"></i>
+                <h3 class="mb-0">{{ stats.total_projects }}</h3>
+                <p class="text-muted mb-0 small">Projetos Ativos</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-success">
+            <div class="card-body text-center">
+                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                <h3 class="mb-0">{{ stats.completed_projects }}</h3>
+                <p class="text-muted mb-0 small">Projetos Concluídos</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-info">
+            <div class="card-body text-center">
+                <i class="fas fa-tasks fa-2x text-info mb-2"></i>
+                <h3 class="mb-0">{{ stats.total_tasks }}</h3>
+                <p class="text-muted mb-0 small">Tarefas Totais</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-warning">
+            <div class="card-body text-center">
+                <i class="fas fa-exclamation-triangle fa-2x text-warning mb-2"></i>
+                <h3 class="mb-0">{{ stats.active_risks }}</h3>
+                <p class="text-muted mb-0 small">Riscos Ativos</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="fas fa-chart-area me-2"></i>Progresso dos Projetos</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="projectProgressChart" height="80"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Status dos Projetos</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="projectStatusChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="fas fa-file-alt me-2"></i>Tipos de Relatórios Disponíveis</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6><i class="fas fa-briefcase text-primary me-2"></i>Relatório Executivo</h6>
+                                <p class="small text-muted">Visão geral executiva de todos os projetos</p>
+                                <a href="{{ url_for('reports.executive') }}" class="btn btn-sm btn-outline-primary">Gerar</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6><i class="fas fa-project-diagram text-success me-2"></i>Relatório de Projeto</h6>
+                                <p class="small text-muted">Análise detalhada de um projeto específico</p>
+                                <a href="{{ url_for('reports.project') }}" class="btn btn-sm btn-outline-success">Gerar</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6><i class="fas fa-users text-info me-2"></i>Relatório de Recursos</h6>
+                                <p class="small text-muted">Alocação e utilização de recursos</p>
+                                <a href="{{ url_for('reports.resource') }}" class="btn btn-sm btn-outline-info">Gerar</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6><i class="fas fa-money-bill text-warning me-2"></i>Relatório Financeiro</h6>
+                                <p class="small text-muted">Análise de custos e orçamentos</p>
+                                <a href="{{ url_for('reports.financial') }}" class="btn btn-sm btn-outline-warning">Gerar</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6><i class="fas fa-folder text-danger me-2"></i>Relatório de Portfólio</h6>
+                                <p class="small text-muted">Visão do portfólio completo de projetos</p>
+                                <a href="{{ url_for('reports.portfolio') }}" class="btn btn-sm btn-outline-danger">Gerar</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6><i class="fas fa-cog text-secondary me-2"></i>Relatório Personalizado</h6>
+                                <p class="small text-muted">Crie seu próprio relatório customizado</p>
+                                <a href="{{ url_for('reports.custom') }}" class="btn btn-sm btn-outline-secondary">Criar</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const progressCtx = document.getElementById('projectProgressChart').getContext('2d');
+new Chart(progressCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ project_labels|tojson }},
+        datasets: [{
+            label: 'Progresso (%)',
+            data: {{ project_progress|tojson }},
+            backgroundColor: 'rgba(13, 110, 253, 0.5)',
+            borderColor: 'rgba(13, 110, 253, 1)',
+            borderWidth: 1
+        }]
+    },
+    options: {
+        scales: {
+            y: {
+                beginAtZero: true,
+                max: 100
+            }
+        }
+    }
+});
+
+const statusCtx = document.getElementById('projectStatusChart').getContext('2d');
+new Chart(statusCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Ativo', 'Concluído', 'Em Espera', 'Cancelado'],
+        datasets: [{
+            data: {{ project_status_data|tojson }},
+            backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545']
+        }]
+    }
+});
+</script>
+{% endblock %}

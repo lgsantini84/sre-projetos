@@ -1,0 +1,487 @@
+{% extends "base.html" %}
+{% block title %}Novo Projeto - {{ app_name }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projetos</a></li>
+<li class="breadcrumb-item active">Novo Projeto</li>
+{% endblock %}
+
+{% block page_actions %}
+<button type="submit" form="projectForm" class="btn btn-primary">
+    <i class="fas fa-save me-1"></i> Salvar Projeto
+</button>
+{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+.select2-container--bootstrap-5 .select2-selection {
+    min-height: 38px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">
+                    <i class="fas fa-plus-circle me-2"></i> Criar Novo Projeto
+                </h5>
+            </div>
+            
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('projects.create_project') }}" id="projectForm">
+                    {{ form.hidden_tag() }}
+                    
+                    <!-- Basic Information -->
+                    <div class="mb-4">
+                        <h6 class="mb-3 border-bottom pb-2">
+                            <i class="fas fa-info-circle me-2"></i> Informações Básicas
+                        </h6>
+                        
+                        <!-- Project Name -->
+                        <div class="mb-3">
+                            <label for="name" class="form-label fw-bold">
+                                Nome do Projeto *
+                            </label>
+                            {{ form.name(class="form-control", placeholder="Digite o nome do projeto", required=true) }}
+                            <div class="form-text">
+                                Descreva de forma clara e objetiva o propósito do projeto.
+                            </div>
+                            {% if form.name.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.name.errors[0] }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Project Code -->
+                        <div class="mb-3">
+                            <label for="code" class="form-label fw-bold">
+                                Código do Projeto *
+                            </label>
+                            <div class="input-group">
+                                {{ form.code(class="form-control", placeholder="ex: ERP-2024", required=true) }}
+                                <button type="button" class="btn btn-outline-secondary" id="generateCode">
+                                    <i class="fas fa-sync-alt"></i> Gerar
+                                </button>
+                            </div>
+                            <div class="form-text">
+                                Use o formato: AAA-123 (ex: ERP-2024, PORTAL-001)
+                            </div>
+                            {% if form.code.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.code.errors[0] }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label for="description" class="form-label fw-bold">
+                                Descrição
+                            </label>
+                            {{ form.description(class="form-control", rows="4", placeholder="Descreva os objetivos, escopo e principais características do projeto...") }}
+                            <div class="form-text">
+                                <span id="descriptionCounter">0</span>/1000 caracteres
+                            </div>
+                            {% if form.description.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.description.errors[0] }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Project Details -->
+                    <div class="mb-4">
+                        <h6 class="mb-3 border-bottom pb-2">
+                            <i class="fas fa-cogs me-2"></i> Detalhes do Projeto
+                        </h6>
+                        
+                        <div class="row">
+                            <!-- Manager -->
+                            <div class="col-md-6 mb-3">
+                                <label for="manager_id" class="form-label fw-bold">
+                                    Gerente do Projeto *
+                                </label>
+                                <select name="manager_id" id="manager_id" class="form-select select2" required>
+                                    <option value="">Selecione o gerente...</option>
+                                    {% for manager in managers %}
+                                    <option value="{{ manager.id }}" {% if form.manager_id.data == manager.id %}selected{% endif %}>
+                                        {{ manager.full_name }} ({{ manager.username }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                {% if form.manager_id.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.manager_id.errors[0] }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Status -->
+                            <div class="col-md-6 mb-3">
+                                <label for="status" class="form-label fw-bold">
+                                    Status *
+                                </label>
+                                {{ form.status(class="form-select") }}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <!-- Priority -->
+                            <div class="col-md-6 mb-3">
+                                <label for="priority" class="form-label fw-bold">
+                                    Prioridade *
+                                </label>
+                                {{ form.priority(class="form-select") }}
+                            </div>
+                            
+                            <!-- Budget -->
+                            <div class="col-md-6 mb-3">
+                                <label for="budget" class="form-label fw-bold">
+                                    Orçamento (R$)
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">R$</span>
+                                    {{ form.budget(class="form-control", placeholder="0.00") }}
+                                </div>
+                                {% if form.budget.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.budget.errors[0] }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <!-- Start Date -->
+                            <div class="col-md-6 mb-3">
+                                <label for="start_date" class="form-label fw-bold">
+                                    Data de Início *
+                                </label>
+                                {{ form.start_date(class="form-control", type="date", required=true) }}
+                            </div>
+                            
+                            <!-- Target End Date -->
+                            <div class="col-md-6 mb-3">
+                                <label for="target_end_date" class="form-label fw-bold">
+                                    Prazo Final *
+                                </label>
+                                {{ form.target_end_date(class="form-control", type="date", required=true) }}
+                            </div>
+                        </div>
+                        
+                        <!-- Duration (calculated) -->
+                        <div class="mb-3">
+                            <div class="alert alert-info">
+                                <i class="fas fa-calendar-alt me-2"></i>
+                                Duração estimada: <span id="duration">0</span> dias
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Categories and Tags -->
+                    <div class="mb-4">
+                        <h6 class="mb-3 border-bottom pb-2">
+                            <i class="fas fa-tags me-2"></i> Categorização
+                        </h6>
+                        
+                        <div class="row">
+                            <!-- Category -->
+                            <div class="col-md-6 mb-3">
+                                <label for="category" class="form-label fw-bold">
+                                    Categoria
+                                </label>
+                                {{ form.category(class="form-select") }}
+                            </div>
+                            
+                            <!-- Tags -->
+                            <div class="col-md-6 mb-3">
+                                <label for="tags" class="form-label fw-bold">
+                                    Tags
+                                </label>
+                                <select name="tags" id="tags" class="form-select select2" multiple>
+                                    {% for tag in available_tags %}
+                                    <option value="{{ tag }}">{{ tag }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">
+                                    Pressione Enter para adicionar novas tags
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Team Members -->
+                    <div class="mb-4">
+                        <h6 class="mb-3 border-bottom pb-2">
+                            <i class="fas fa-users me-2"></i> Equipe do Projeto
+                        </h6>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                Adicionar Membros
+                            </label>
+                            <select id="teamMembers" class="form-select select2" multiple>
+                                {% for user in users %}
+                                <option value="{{ user.id }}">
+                                    {{ user.full_name }} ({{ user.username }}) - {{ user.department or 'Sem departamento' }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Selected Members Preview -->
+                        <div class="card">
+                            <div class="card-header bg-light py-2">
+                                <small class="fw-bold">Membros Selecionados</small>
+                            </div>
+                            <div class="card-body p-3">
+                                <div id="selectedMembers" class="d-flex flex-wrap gap-2">
+                                    <!-- Dynamic content -->
+                                </div>
+                                <input type="hidden" name="members" id="membersInput">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Form Actions -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="fas fa-play-circle me-2"></i> Ações</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button type="submit" form="projectForm" class="btn btn-primary btn-lg">
+                        <i class="fas fa-save me-1"></i> Salvar Projeto
+                    </button>
+                    <button type="submit" form="projectForm" name="save_and_add_task" value="true" 
+                            class="btn btn-success">
+                        <i class="fas fa-save me-1"></i> Salvar e Criar Tarefa
+                    </button>
+                    <a href="{{ url_for('projects.list_projects') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i> Cancelar
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Help Card -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="fas fa-question-circle me-2"></i> Dicas</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <small>
+                            <i class="fas fa-lightbulb text-warning me-2"></i>
+                            Use nomes descritivos para facilitar a busca
+                        </small>
+                    </li>
+                    <li class="mb-2">
+                        <small>
+                            <i class="fas fa-lightbulb text-warning me-2"></i>
+                            Estime prazos realistas considerando possíveis imprevistos
+                        </small>
+                    </li>
+                    <li class="mb-2">
+                        <small>
+                            <i class="fas fa-lightbulb text-warning me-2"></i>
+                            Adicione tags para categorizar e filtrar projetos
+                        </small>
+                    </li>
+                    <li>
+                        <small>
+                            <i class="fas fa-lightbulb text-warning me-2"></i>
+                            Convoque a equipe logo no início do projeto
+                        </small>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Status Legend -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i> Legenda de Status</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <span class="badge bg-secondary me-2">Planejamento</span>
+                    <small class="text-muted">Em fase de planejamento</small>
+                </div>
+                <div class="d-flex align-items-center mb-2">
+                    <span class="badge bg-primary me-2">Ativo</span>
+                    <small class="text-muted">Em andamento</small>
+                </div>
+                <div class="d-flex align-items-center mb-2">
+                    <span class="badge bg-warning me-2">Em Espera</span>
+                    <small class="text-muted">Pausado temporariamente</small>
+                </div>
+                <div class="d-flex align-items-center">
+                    <span class="badge bg-success me-2">Concluído</span>
+                    <small class="text-muted">Finalizado com sucesso</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+$(document).ready(function() {
+    // Initialize Select2
+    $('.select2').select2({
+        theme: 'bootstrap-5',
+        placeholder: 'Selecione...',
+        allowClear: true,
+        tags: true
+    });
+    
+    // Generate project code
+    $('#generateCode').click(function() {
+        const prefix = $('#name').val().substring(0, 3).toUpperCase();
+        const year = new Date().getFullYear();
+        const random = Math.floor(Math.random() * 999).toString().padStart(3, '0');
+        $('#code').val(`${prefix}-${year}${random}`);
+    });
+    
+    // Calculate project duration
+    function calculateDuration() {
+        const start = new Date($('#start_date').val());
+        const end = new Date($('#target_end_date').val());
+        
+        if (start && end && start <= end) {
+            const diffTime = Math.abs(end - start);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            $('#duration').text(diffDays + 1);
+        } else {
+            $('#duration').text('0');
+        }
+    }
+    
+    $('#start_date, #target_end_date').change(calculateDuration);
+    calculateDuration();
+    
+    // Description character counter
+    $('#description').on('input', function() {
+        const length = $(this).val().length;
+        $('#descriptionCounter').text(length);
+        
+        if (length > 1000) {
+            $('#descriptionCounter').addClass('text-danger');
+        } else {
+            $('#descriptionCounter').removeClass('text-danger');
+        }
+    });
+    
+    // Team members selection
+    const selectedMembers = new Set();
+    
+    $('#teamMembers').on('select2:select', function(e) {
+        const data = e.params.data;
+        const userId = data.id;
+        const userName = data.text.split(' - ')[0];
+        
+        if (!selectedMembers.has(userId)) {
+            selectedMembers.add(userId);
+            addMemberToPreview(userId, userName);
+            updateMembersInput();
+        }
+    });
+    
+    function addMemberToPreview(userId, userName) {
+        const memberHtml = `
+            <div class="badge bg-primary p-2 d-flex align-items-center" data-user-id="${userId}">
+                <span class="me-2">${userName}</span>
+                <button type="button" class="btn-close btn-close-white" style="font-size: 0.6rem;"></button>
+            </div>
+        `;
+        $('#selectedMembers').append(memberHtml);
+    }
+    
+    // Remove member from preview
+    $(document).on('click', '.badge .btn-close', function() {
+        const badge = $(this).closest('.badge');
+        const userId = badge.data('user-id');
+        
+        selectedMembers.delete(userId);
+        badge.remove();
+        updateMembersInput();
+        
+        // Deselect from Select2
+        $('#teamMembers').val([...selectedMembers]).trigger('change');
+    });
+    
+    function updateMembersInput() {
+        $('#membersInput').val([...selectedMembers].join(','));
+    }
+    
+    // Form validation
+    $('#projectForm').submit(function(e) {
+        const name = $('#name').val().trim();
+        const code = $('#code').val().trim();
+        const manager = $('#manager_id').val();
+        
+        if (!name) {
+            e.preventDefault();
+            toastr.error('Por favor, informe o nome do projeto.');
+            $('#name').focus();
+            return false;
+        }
+        
+        if (!code) {
+            e.preventDefault();
+            toastr.error('Por favor, informe o código do projeto.');
+            $('#code').focus();
+            return false;
+        }
+        
+        if (!manager) {
+            e.preventDefault();
+            toastr.error('Por favor, selecione o gerente do projeto.');
+            return false;
+        }
+        
+        // Validate code format
+        const codeRegex = /^[A-Z]{2,4}-\d{3,6}$/;
+        if (!codeRegex.test(code)) {
+            e.preventDefault();
+            toastr.error('Formato de código inválido. Use: AAA-123');
+            $('#code').focus();
+            return false;
+        }
+    });
+    
+    // Set default dates
+    const today = new Date().toISOString().split('T')[0];
+    const nextMonth = new Date();
+    nextMonth.setMonth(nextMonth.getMonth() + 1);
+    const nextMonthStr = nextMonth.toISOString().split('T')[0];
+    
+    if (!$('#start_date').val()) {
+        $('#start_date').val(today);
+    }
+    
+    if (!$('#target_end_date').val()) {
+        $('#target_end_date').val(nextMonthStr);
+    }
+    
+    calculateDuration();
+});
+</script>
+{% endblock %}
+{% endblock %}

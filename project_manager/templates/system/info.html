@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Informações do Sistema{% endblock %}
+
+{% block extra_css %}
+<style>
+    .info-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid var(--bs-primary);
+    }
+
+    .info-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: var(--bs-secondary);
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .info-value {
+        font-size: 1.125rem;
+        color: var(--bs-body-color);
+        font-weight: 500;
+    }
+
+    .stat-badge {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--bs-primary);
+    }
+
+    .system-health {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .health-indicator {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+    }
+
+    .health-ok {
+        background-color: #28a745;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-1">
+                <i class="bi bi-info-circle text-primary"></i>
+                Informações do Sistema
+            </h1>
+            <p class="text-muted mb-0">Status e configurações da aplicação</p>
+        </div>
+        <div>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Voltar
+            </a>
+        </div>
+    </div>
+
+    <!-- Status do Sistema -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card info-card">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">
+                        <i class="bi bi-activity text-success"></i>
+                        Status do Sistema
+                    </h5>
+                    <div class="system-health">
+                        <span class="health-indicator health-ok"></span>
+                        <span class="fw-bold text-success">Sistema Operacional</span>
+                    </div>
+                    <p class="text-muted mb-0 mt-2">
+                        <small>Última verificação: {{ now().strftime('%d/%m/%Y %H:%M:%S') }}</small>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Informações da Aplicação -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card info-card h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-4">
+                        <i class="bi bi-gear text-primary"></i>
+                        Informações da Aplicação
+                    </h5>
+
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <p class="info-label mb-1">Nome da Aplicação</p>
+                            <p class="info-value">{{ info.app_name }}</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="info-label mb-1">Versão</p>
+                            <p class="info-value">
+                                <span class="badge bg-primary">{{ info.app_version }}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <p class="info-label mb-1">Ambiente</p>
+                            <p class="info-value">
+                                {% if info.environment == 'development' %}
+                                    <span class="badge bg-warning">Desenvolvimento</span>
+                                {% elif info.environment == 'production' %}
+                                    <span class="badge bg-success">Produção</span>
+                                {% else %}
+                                    <span class="badge bg-info">{{ info.environment|title }}</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-6">
+                            <p class="info-label mb-1">Modo Debug</p>
+                            <p class="info-value">
+                                {% if info.debug_mode %}
+                                    <span class="badge bg-danger">Ativado</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Desativado</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <p class="info-label mb-1">Versão do Flask</p>
+                            <p class="info-value">{{ info.flask_version }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card info-card h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-4">
+                        <i class="bi bi-database text-primary"></i>
+                        Banco de Dados
+                    </h5>
+
+                    <div class="mb-3">
+                        <p class="info-label mb-1">URI do Banco</p>
+                        <p class="info-value">
+                            <code class="text-muted small">{{ info.database_path|truncate(50) }}</code>
+                        </p>
+                    </div>
+
+                    <div class="mb-3">
+                        <p class="info-label mb-1">Status da Conexão</p>
+                        <p class="info-value">
+                            <span class="badge bg-success">
+                                <i class="bi bi-check-circle"></i> Conectado
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estatísticas -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card info-card">
+                <div class="card-body">
+                    <h5 class="card-title mb-4">
+                        <i class="bi bi-bar-chart text-primary"></i>
+                        Estatísticas do Sistema
+                    </h5>
+
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <div class="p-3 rounded bg-light">
+                                <p class="stat-badge mb-2">{{ info.statistics.projects or 0 }}</p>
+                                <p class="info-label mb-0">Projetos</p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <div class="p-3 rounded bg-light">
+                                <p class="stat-badge mb-2">{{ info.statistics.tasks or 0 }}</p>
+                                <p class="info-label mb-0">Tarefas</p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <div class="p-3 rounded bg-light">
+                                <p class="stat-badge mb-2">{{ info.statistics.users or 0 }}</p>
+                                <p class="info-label mb-0">Usuários</p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <div class="p-3 rounded bg-light">
+                                <p class="stat-badge mb-2">{{ info.statistics.risks or 0 }}</p>
+                                <p class="info-label mb-0">Riscos</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Informações do Python -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card info-card">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">
+                        <i class="bi bi-code-slash text-primary"></i>
+                        Versão do Python
+                    </h5>
+                    <pre class="bg-light p-3 rounded mb-0"><code>{{ info.python_version }}</code></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-refresh a cada 30 segundos
+    setTimeout(function() {
+        location.reload();
+    }, 30000);
+</script>
+{% endblock %}

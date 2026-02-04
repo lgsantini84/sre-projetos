@@ -1,0 +1,505 @@
+<!-- templates/base.html -->
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Select2 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/professional.css') }}">
+
+    <!-- Theme switcher -->
+    <script>
+        // Aplicar tema salvo antes da página carregar
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-bs-theme', savedTheme);
+        })();
+    </script>
+
+    {% block extra_css %}{% endblock %}
+    {% block head %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <!-- Header/Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top shadow-sm">
+        <div class="container-fluid">
+            <!-- Brand & Toggle -->
+            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('main.dashboard') }}">
+                <i class="fas fa-project-diagram me-2"></i>
+                <span class="fw-bold">{{ app_name }}</span>
+                <span class="badge bg-light text-primary ms-2 small">v{{ app_version }}</span>
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <!-- Main Navigation -->
+            <div class="collapse navbar-collapse" id="navbarMain">
+                {% if current_user.is_authenticated %}
+                <ul class="navbar-nav me-auto">
+                    <!-- Dashboard -->
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" 
+                           href="{{ url_for('main.dashboard') }}">
+                            <i class="fas fa-tachometer-alt me-1"></i> Dashboard
+                        </a>
+                    </li>
+                    
+                    <!-- Projects -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-project-diagram me-1"></i> Projetos
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('projects.list_projects') }}">
+                                <i class="fas fa-list me-2"></i> Todos os Projetos
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('projects.create_project') }}">
+                                <i class="fas fa-plus-circle me-2"></i> Novo Projeto
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('reports.list_reports') }}">
+                                <i class="fas fa-chart-pie me-2"></i> Relatórios
+                            </a></li>
+                        </ul>
+                    </li>
+                    
+                    <!-- Tasks -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('tasks.list_tasks') }}">
+                            <i class="fas fa-tasks me-1"></i> Tarefas
+                        </a>
+                    </li>
+                    
+                    <!-- Calendar -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('main.calendar') }}">
+                            <i class="fas fa-calendar-alt me-1"></i> Calendário
+                        </a>
+                    </li>
+                    
+                    <!-- Reports (Admin/PM only) -->
+                    {% if current_user.is_admin or current_user.is_project_manager %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('reports.list_reports') }}">
+                            <i class="fas fa-chart-bar me-1"></i> Relatórios
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- Admin (Admin only) -->
+                    {% if current_user.is_admin %}
+                    <li class="nav-item">
+                        <a class="nav-link text-warning" href="{{ url_for('admin.index') }}">
+                            <i class="fas fa-cogs me-1"></i> Admin
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+                {% endif %}
+                
+                <!-- Right Navigation -->
+                <ul class="navbar-nav ms-auto">
+                    {% if current_user.is_authenticated %}
+                    <!-- Notifications -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link position-relative" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-bell"></i>
+                            {% set unread = current_user.notifications|selectattr('is_read', 'equalto', false)|list|length %}
+                            {% if unread > 0 %}
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                {{ unread }}
+                                <span class="visually-hidden">notificações não lidas</span>
+                            </span>
+                            {% endif %}
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end p-0" style="min-width: 300px;">
+                            <div class="dropdown-header bg-light">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold">Notificações</span>
+                                    {% if unread > 0 %}
+                                    <a href="{{ url_for('main.mark_all_notifications_read') }}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        Marcar todas como lidas
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="dropdown-notifications" style="max-height: 300px; overflow-y: auto;">
+                                {% if current_user.notifications|length > 0 %}
+                                    {% for notification in current_user.notifications|sort(attribute='created_at', reverse=True)|slice(0, 5) %}
+                                    <a href="{{ url_for('main.mark_notification_read', notification_id=notification.id) }}" 
+                                       class="dropdown-item border-bottom {% if not notification.is_read %}bg-light{% endif %}">
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <h6 class="mb-1">
+                                                <i class="fas fa-{{ notification.icon or 'bell' }} me-2 text-{{ notification.type }}"></i>
+                                                {{ notification.title }}
+                                            </h6>
+                                            <small>{{ notification.created_at|time_ago }}</small>
+                                        </div>
+                                        <p class="mb-1 text-muted small">{{ notification.message|truncate(50) }}</p>
+                                    </a>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="dropdown-item text-center text-muted py-3">
+                                        <i class="fas fa-bell-slash fa-2x mb-2"></i>
+                                        <p class="mb-0">Nenhuma notificação</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="dropdown-footer bg-light p-2 text-center">
+                                <a href="{{ url_for('main.notifications') }}" class="btn btn-sm btn-outline-primary w-100">
+                                    <i class="fas fa-eye me-1"></i> Ver todas
+                                </a>
+                            </div>
+                        </div>
+                    </li>
+                    
+                    <!-- Search -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('main.search') }}">
+                            <i class="fas fa-search"></i>
+                        </a>
+                    </li>
+                    
+                    <!-- User Menu -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+                            <div class="me-2">
+                                <div class="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center">
+                                    {% if current_user.avatar %}
+                                    <img src="{{ url_for('static', filename='uploads/avatars/' + current_user.avatar) }}" 
+                                         alt="{{ current_user.username }}" 
+                                         class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
+                                    {% else %}
+                                    <i class="fas fa-user text-primary"></i>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="d-none d-lg-block">
+                                <span class="fw-medium">{{ current_user.full_name or current_user.username }}</span>
+                                <br>
+                                <small class="text-light">{{ current_user.role|replace('_', ' ')|title }}</small>
+                            </div>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('auth.profile') }}">
+                                    <i class="fas fa-user me-2"></i> Meu Perfil
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('main.settings') }}">
+                                    <i class="fas fa-cog me-2"></i> Configurações
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                    <i class="fas fa-sign-out-alt me-2"></i> Sair
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    
+                    <!-- Theme Switcher -->
+                    <li class="nav-item">
+                        <button class="btn btn-link nav-link" id="themeToggle" title="Alternar tema">
+                            <i class="fas fa-moon" id="themeIcon"></i>
+                        </button>
+                    </li>
+                    
+                    {% else %}
+                    <!-- Login/Register buttons -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.login') }}">
+                            <i class="fas fa-sign-in-alt me-1"></i> Entrar
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-outline-light btn-sm ms-2" href="{{ url_for('auth.register') }}">
+                            <i class="fas fa-user-plus me-1"></i> Registrar
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="flex-grow-1 pt-5 mt-4">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="bg-light py-2 mb-3">
+            <div class="container">
+                <ol class="breadcrumb mb-0">
+                    {% block breadcrumb %}
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+                    {% endblock %}
+                </ol>
+            </div>
+        </nav>
+        
+        <!-- Flash Messages -->
+        <div class="container mb-4">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {% if category == 'success' %}
+                            <i class="fas fa-check-circle me-2"></i>
+                        {% elif category == 'danger' %}
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                        {% elif category == 'warning' %}
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                        {% elif category == 'info' %}
+                            <i class="fas fa-info-circle me-2"></i>
+                        {% endif %}
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+        
+        <!-- Page Header -->
+        <div class="container mb-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h2 mb-1">{% block page_title %}{{ title }}{% endblock %}</h1>
+                    {% block page_subtitle %}
+                    <p class="text-muted mb-0">{% block page_description %}{% endblock %}</p>
+                    {% endblock %}
+                </div>
+                <div class="d-flex gap-2">
+                    {% block page_actions %}{% endblock %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Page Content -->
+        <div class="container">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-dark text-white mt-5 py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <h5 class="fw-bold">
+                        <i class="fas fa-project-diagram me-2"></i>{{ app_name }}
+                    </h5>
+                    <p class="text-light small">
+                        Sistema profissional de gerenciamento de projetos
+                    </p>
+                    <div class="d-flex gap-3 mt-3">
+                        <a href="#" class="text-white"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="text-white"><i class="fab fa-linkedin"></i></a>
+                        <a href="#" class="text-white"><i class="fab fa-github"></i></a>
+                    </div>
+                </div>
+                
+                <div class="col-md-2 mb-3">
+                    <h6 class="fw-bold">Links Rápidos</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="{{ url_for('main.dashboard') }}" class="text-light small">Dashboard</a></li>
+                        <li><a href="{{ url_for('projects.list_projects') }}" class="text-light small">Projetos</a></li>
+                        <li><a href="{{ url_for('tasks.list_tasks') }}" class="text-light small">Tarefas</a></li>
+                        <li><a href="{{ url_for('main.help') }}" class="text-light small">Ajuda</a></li>
+                    </ul>
+                </div>
+                
+                <div class="col-md-3 mb-3">
+                    <h6 class="fw-bold">Recursos</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="#" class="text-light small">Documentação</a></li>
+                        <li><a href="#" class="text-light small">API</a></li>
+                        <li><a href="#" class="text-light small">Tutoriais</a></li>
+                        <li><a href="{{ url_for('main.about') }}" class="text-light small">Sobre</a></li>
+                    </ul>
+                </div>
+                
+                <div class="col-md-3 mb-3">
+                    <h6 class="fw-bold">Suporte</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="mailto:suporte@example.com" class="text-light small">suporte@example.com</a></li>
+                        <li><a href="#" class="text-light small">FAQ</a></li>
+                        <li><a href="#" class="text-light small">Status do Sistema</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <hr class="bg-secondary">
+            
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="mb-0 small">
+                        &copy; {{ now.year if now else "2024" }} {{ app_name }}. Todos os direitos reservados.
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="mb-0 small">
+                        v{{ app_version }} | Ambiente: {{ config.ENV or "development" }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Back to Top Button -->
+    <button type="button" class="btn btn-primary btn-floating btn-lg rounded-circle" id="btn-back-to-top">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+    
+    <!-- JavaScript Libraries -->
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    
+    <!-- Bootstrap 5 JS Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Select2 -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom JavaScript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/professional.js') }}"></script>
+
+    <!-- CSRF Token for AJAX -->
+    <script>
+        // Função para obter token CSRF
+        function getCSRFToken() {
+            return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        }
+        
+        // Configurar AJAX para incluir CSRF token
+        $.ajaxSetup({
+            beforeSend: function(xhr, settings) {
+                if (!/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type) && !this.crossDomain) {
+                    xhr.setRequestHeader("X-CSRFToken", getCSRFToken());
+                }
+            }
+        });
+    </script>
+    
+    <!-- Theme Switcher Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const themeToggle = document.getElementById('themeToggle');
+            const themeIcon = document.getElementById('themeIcon');
+            const htmlElement = document.documentElement;
+            
+            // Função para alternar tema
+            function toggleTheme() {
+                const currentTheme = htmlElement.getAttribute('data-bs-theme');
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                
+                // Alterar tema
+                htmlElement.setAttribute('data-bs-theme', newTheme);
+                
+                // Alterar ícone
+                if (newTheme === 'dark') {
+                    themeIcon.className = 'fas fa-sun';
+                    themeIcon.parentNode.title = 'Alternar para tema claro';
+                } else {
+                    themeIcon.className = 'fas fa-moon';
+                    themeIcon.parentNode.title = 'Alternar para tema escuro';
+                }
+                
+                // Salvar preferência
+                localStorage.setItem('theme', newTheme);
+                
+                // Enviar preferência para o servidor
+                if (typeof fetch !== 'undefined') {
+                    fetch('/set-theme', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'X-CSRFToken': getCSRFToken()
+                        },
+                        body: 'theme=' + encodeURIComponent(newTheme)
+                    });
+                }
+            }
+            
+            // Configurar tema inicial
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme) {
+                htmlElement.setAttribute('data-bs-theme', savedTheme);
+                if (savedTheme === 'dark') {
+                    themeIcon.className = 'fas fa-sun';
+                    themeIcon.parentNode.title = 'Alternar para tema claro';
+                }
+            }
+            
+            // Adicionar evento de clique
+            if (themeToggle) {
+                themeToggle.addEventListener('click', toggleTheme);
+            }
+            
+            // Back to Top Button
+            const backToTopButton = document.getElementById("btn-back-to-top");
+            
+            if (backToTopButton) {
+                window.onscroll = function() {
+                    if (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) {
+                        backToTopButton.style.display = "block";
+                    } else {
+                        backToTopButton.style.display = "none";
+                    }
+                };
+                
+                backToTopButton.addEventListener("click", function() {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            }
+            
+            // Inicializar tooltips
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+            
+            // Inicializar popovers
+            var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+            var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+                return new bootstrap.Popover(popoverTriggerEl);
+            });
+            
+            // Inicializar Select2
+            $('.select2').select2({
+                theme: 'bootstrap-5',
+                width: '100%'
+            });
+        });
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

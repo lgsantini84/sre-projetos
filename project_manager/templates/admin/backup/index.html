@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Backup do Sistema{% endblock %} | {{ config.get('SITE_NAME', 'Project Manager') }}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --info-color: #17a2b8;
+            --sidebar-width: 250px;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        
+        /* Sidebar Styles (mesmo do admin/index.html) */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--primary-color);
+            color: white;
+            padding: 20px 0;
+            z-index: 1000;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        /* Header */
+        .page-header {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .page-title h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin: 0;
+        }
+        
+        .page-title p {
+            color: #666;
+            margin: 5px 0 0;
+            font-size: 0.9rem;
+        }
+        
+        /* Alert Banner */
+        .alert-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        
+        /* Backup Cards */
+        .backup-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+            height: 100%;
+            transition: transform 0.3s ease;
+        }
+        
+        .backup-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+        
+        .icon-backup { background: rgba(52, 152, 219, 0.1); color: var(--secondary-color); }
+        .icon-restore { background: rgba(46, 204, 113, 0.1); color: var(--success-color); }
+        .icon-schedule { background: rgba(155, 89, 182, 0.1); color: #9b59b6; }
+        .icon-settings { background: rgba(241, 196, 15, 0.1); color: #f1c40f; }
+        
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        
+        .card-description {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        
+        /* Backup History */
+        .history-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+        }
+        
+        .table-header {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .table-header h3 {
+            margin: 0;
+            font-size: 1.3rem;
+            color: var(--primary-color);
+        }
+        
+        .table-container {
+            overflow-x: auto;
+        }
+        
+        .table {
+            margin: 0;
+        }
+        
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: var(--primary-color);
+            background: #f8f9fa;
+            padding: 15px;
+        }
+        
+        .table td {
+            padding: 15px;
+            vertical-align: middle;
+        }
+        
+        /* Status Badges */
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .badge-success { background: rgba(46, 204, 113, 0.1); color: var(--success-color); }
+        .badge-warning { background: rgba(241, 196, 15, 0.1); color: #f1c40f; }
+        .badge-danger { background: rgba(231, 76, 60, 0.1); color: var(--danger-color); }
+        .badge-info { background: rgba(52, 152, 219, 0.1); color: var(--secondary-color); }
+        
+        /* Database Info Cards */
+        .info-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .info-title {
+            font-size: 0.9rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        
+        .info-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        /* Progress Bars */
+        .storage-progress {
+            height: 10px;
+            border-radius: 5px;
+            background: #ecf0f1;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 5px;
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+        }
+        
+        /* Backup Schedule */
+        .schedule-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .schedule-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .schedule-item:last-child {
+            border-bottom: none;
+        }
+        
+        /* Button Styles */
+        .btn-custom {
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 500;
+            border: none;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn-custom-primary {
+            background: var(--secondary-color);
+            color: white;
+        }
+        
+        .btn-custom-primary:hover {
+            background: #2980b9;
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .btn-custom-secondary {
+            background: #ecf0f1;
+            color: var(--primary-color);
+        }
+        
+        .btn-custom-secondary:hover {
+            background: #d5dbdb;
+            color: var(--primary-color);
+        }
+        
+        .btn-custom-success {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        .btn-custom-success:hover {
+            background: #229954;
+            color: white;
+        }
+        
+        .btn-custom-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+        
+        .btn-custom-danger:hover {
+            background: #c0392b;
+            color: white;
+        }
+        
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+        }
+        
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid var(--secondary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Modal */
+        .modal-content {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 5px 30px rgba(0,0,0,0.1);
+        }
+        
+        .modal-header {
+            background: var(--primary-color);
+            color: white;
+            border-radius: 10px 10px 0 0;
+            border: none;
+            padding: 20px;
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .empty-icon {
+            font-size: 4rem;
+            color: #ddd;
+            margin-bottom: 20px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+                width: 280px;
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .page-header {
+                padding: 20px;
+            }
+            
+            .table-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+        }
+        
+        /* Toggle Switch */
+        .form-switch .form-check-input {
+            width: 3em;
+            height: 1.5em;
+        }
+        
+        /* Backup Size */
+        .backup-size {
+            font-family: monospace;
+            background: #f8f9fa;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        
+        /* Warning Box */
+        .warning-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 0 5px 5px 0;
+            margin-bottom: 20px;
+        }
+        
+        /* Success Box */
+        .success-box {
+            background: #d1ecf1;
+            border-left: 4px solid #0dcaf0;
+            padding: 15px;
+            border-radius: 0 5px 5px 0;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <a href="{{ url_for('admin.index') }}" class="brand">
+                <i class="fas fa-cogs"></i> Admin Panel
+            </a>
+        </div>
+        
+        <ul class="nav-links">
+            <li>
+                <a href="{{ url_for('admin.index') }}">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.manage_users') }}">
+                    <i class="fas fa-users"></i> Usuários
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.manage_projects') }}">
+                    <i class="fas fa-project-diagram"></i> Projetos
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.system_settings') }}">
+                    <i class="fas fa-cog"></i> Configurações
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.backup') }}" class="active">
+                    <i class="fas fa-database"></i> Backup
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.maintenance') }}">
+                    <i class="fas fa-tools"></i> Manutenção
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('main.dashboard') }}" target="_blank">
+                    <i class="fas fa-external-link-alt"></i> Ver Site
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div id="loadingMessage">Processando backup...</div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <div class="page-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="page-title">
+                    <h1><i class="fas fa-database me-2"></i> Backup do Sistema</h1>
+                    <p>Gerencie backups e restaurações do banco de dados</p>
+                </div>
+                <div>
+                    <button class="btn btn-custom btn-custom-danger" onclick="showEmergencyModal()">
+                        <i class="fas fa-fire-extinguisher me-2"></i> Restauração de Emergência
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Warning Alert -->
+        <div class="warning-box">
+            <h5><i class="fas fa-exclamation-triangle me-2"></i> Importante</h5>
+            <p class="mb-0">Realize backups regularmente para evitar perda de dados. Recomendamos fazer backup pelo menos uma vez por dia.</p>
+        </div>
+
+        <!-- Database Information -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="info-card">
+                    <div class="info-title">Total de Usuários</div>
+                    <div class="info-value">{{ db_info.total_users }}</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="info-card">
+                    <div class="info-title">Total de Projetos</div>
+                    <div class="info-value">{{ db_info.total_projects }}</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="info-card">
+                    <div class="info-title">Total de Tarefas</div>
+                    <div class="info-value">{{ db_info.total_tasks }}</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="info-card">
+                    <div class="info-title">Total de Logs</div>
+                    <div class="info-value">{{ db_info.total_logs }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Storage Usage -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Uso de Armazenamento</h5>
+                <p class="card-text">Espaço utilizado pelos backups no servidor.</p>
+                
+                <div class="storage-progress">
+                    <div class="progress-fill" style="width: 65%"></div>
+                </div>
+                
+                <div class="d-flex justify-content-between mt-2">
+                    <span class="text-muted">65% utilizado</span>
+                    <span class="text-muted">35% livre</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Backup Actions -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="backup-card">
+                    <div class="card-icon icon-backup">
+                        <i class="fas fa-database"></i>
+                    </div>
+                    <h3 class="card-title">Backup Manual</h3>
+                    <p class="card-description">Crie um backup completo do banco de dados agora mesmo.</p>
+                    <form method="POST" action="{{ url_for('admin.create_backup') }}" id="backupForm">
+                        <button type="button" class="btn btn-custom btn-custom-primary w-100" onclick="createBackup()">
+                            <i class="fas fa-plus-circle me-2"></i> Criar Backup
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="backup-card">
+                    <div class="card-icon icon-restore">
+                        <i class="fas fa-undo"></i>
+                    </div>
+                    <h3 class="card-title">Restaurar Backup</h3>
+                    <p class="card-description">Restaurar o sistema a partir de um backup anterior.</p>
+                    <button class="btn btn-custom btn-custom-success w-100" onclick="showRestoreModal()">
+                        <i class="fas fa-history me-2"></i> Restaurar
+                    </button>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="backup-card">
+                    <div class="card-icon icon-schedule">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <h3 class="card-title">Agendar Backups</h3>
+                    <p class="card-description">Configure backups automáticos em intervalos regulares.</p>
+                    <button class="btn btn-custom btn-custom-secondary w-100" onclick="showScheduleModal()">
+                        <i class="fas fa-calendar-alt me-2"></i> Configurar
+                    </button>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="backup-card">
+                    <div class="card-icon icon-settings">
+                        <i class="fas fa-sliders-h"></i>
+                    </div>
+                    <h3 class="card-title">Configurações</h3>
+                    <p class="card-description">Configure opções de backup, retenção e armazenamento.</p>
+                    <button class="btn btn-custom btn-custom-secondary w-100" onclick="showSettingsModal()">
+                        <i class="fas fa-cog me-2"></i> Configurar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Backup Schedule Status -->
+        <div class="schedule-card">
+            <h3 class="text-white mb-4"><i class="fas fa-calendar-check me-2"></i> Agendamento Ativo</h3>
+            
+            <div class="schedule-item">
+                <div>
+                    <strong>Frequência:</strong> Diariamente
+                </div>
+                <div>
+                    <span class="status-badge badge-success">Ativo</span>
+                </div>
+            </div>
+            
+            <div class="schedule-item">
+                <div>
+                    <strong>Horário:</strong> 02:30 AM
+                </div>
+                <div>
+                    <span class="text-white">UTC</span>
+                </div>
+            </div>
+            
+            <div class="schedule-item">
+                <div>
+                    <strong>Próximo Backup:</strong> Hoje às 02:30
+                </div>
+                <div>
+                    <span class="text-white">em 4 horas</span>
+                </div>
+            </div>
+            
+            <div class="schedule-item">
+                <div>
+                    <strong>Último Backup:</strong> Ontem às 02:30
+                </div>
+                <div>
+                    <span class="status-badge badge-success">Sucesso</span>
+                </div>
+            </div>
+            
+            <button class="btn btn-light w-100 mt-3" onclick="showScheduleModal()">
+                <i class="fas fa-edit me-2"></i> Editar Agendamento
+            </button>
+        </div>
+
+        <!-- Backup History -->
+        <div class="history-card mt-4">
+            <div class="table-header">
+                <h3><i class="fas fa-history me-2"></i> Histórico de Backups</h3>
+                <div>
+                    <button class="btn btn-sm btn-custom-secondary" onclick="refreshBackupList()">
+                        <i class="fas fa-sync-alt me-1"></i> Atualizar
+                    </button>
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Data/Hora</th>
+                            <th>Tipo</th>
+                            <th>Tamanho</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if last_backups %}
+                            {% for backup in last_backups %}
+                            <tr>
+                                <td>
+                                    <strong>{{ backup.date }}</strong>
+                                </td>
+                                <td>
+                                    {% if 'auto' in backup.date %}
+                                        <span class="badge bg-info">Automático</span>
+                                    {% else %}
+                                        <span class="badge bg-primary">Manual</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="backup-size">{{ backup.size }}</span>
+                                </td>
+                                <td>
+                                    {% if backup.status == 'success' %}
+                                        <span class="status-badge badge-success">Sucesso</span>
+                                    {% elif backup.status == 'failed' %}
+                                        <span class="status-badge badge-danger">Falhou</span>
+                                    {% else %}
+                                        <span class="status-badge badge-warning">Pendente</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="downloadBackup('{{ backup.date }}')">
+                                            <i class="fas fa-download"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-success" onclick="restoreFromBackup('{{ backup.date }}')">
+                                            <i class="fas fa-undo"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteBackup('{{ backup.date }}')">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5">
+                                    <div class="empty-state">
+                                        <div class="empty-icon">
+                                            <i class="fas fa-database"></i>
+                                        </div>
+                                        <h4>Nenhum backup encontrado</h4>
+                                        <p class="text-muted mb-4">Não há backups no histórico.</p>
+                                        <button class="btn btn-custom btn-custom-primary" onclick="createBackup()">
+                                            <i class="fas fa-plus-circle me-2"></i> Criar Primeiro Backup
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Backup Statistics -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="fas fa-chart-pie me-2"></i> Estatísticas de Backup</h5>
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="info-card text-center">
+                                    <div class="info-title">Backups Totais</div>
+                                    <div class="info-value">47</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-card text-center">
+                                    <div class="info-title">Taxa de Sucesso</div>
+                                    <div class="info-value">98%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="fas fa-shield-alt me-2"></i> Segurança</h5>
+                        <div class="alert alert-success">
+                            <h6><i class="fas fa-check-circle me-2"></i> Sistema Protegido</h6>
+                            <p class="mb-0">Seus backups estão criptografados e armazenados com segurança.</p>
+                        </div>
+                        <div class="d-grid">
+                            <button class="btn btn-outline-primary" onclick="showSecuritySettings()">
+                                <i class="fas fa-lock me-2"></i> Configurações de Segurança
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Restore Modal -->
+    <div class="modal fade" id="restoreModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-history me-2"></i> Restaurar Backup</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <h6><i class="fas fa-exclamation-triangle me-2"></i> Atenção!</h6>
+                        <p class="mb-0">A restauração irá sobrescrever todos os dados atuais. Certifique-se de fazer um backup atual antes de prosseguir.</p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Selecionar Backup para Restaurar</label>
+                        <select class="form-select" id="backupSelect">
+                            <option value="">Selecione um backup...</option>
+                            {% for backup in last_backups %}
+                            <option value="{{ backup.date }}">{{ backup.date }} ({{ backup.size }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Opções de Restauração</label>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="restoreUsers" checked>
+                            <label class="form-check-label" for="restoreUsers">
+                                Restaurar usuários
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="restoreProjects" checked>
+                            <label class="form-check-label" for="restoreProjects">
+                                Restaurar projetos e tarefas
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="restoreSettings" checked>
+                            <label class="form-check-label" for="restoreSettings">
+                                Restaurar configurações do sistema
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Ou fazer upload de arquivo de backup</label>
+                        <input type="file" class="form-control" id="backupFile" accept=".sql,.backup,.gz,.zip">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-danger" onclick="confirmRestore()" id="restoreBtn" disabled>
+                        <i class="fas fa-history me-2"></i> Iniciar Restauração
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency Restore Modal -->
+    <div class="modal fade" id="emergencyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title"><i class="fas fa-fire-extinguisher me-2"></i> Restauração de Emergência</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger">
+                        <h6><i class="fas fa-radiation me-2"></i> ALERTA CRÍTICO</h6>
+                        <p class="mb-0">Use esta opção apenas em caso de perda total de dados ou corrupção do banco de dados.</p>
+                    </div>
+                    
+                    <p>Esta operação irá:</p>
+                    <ul class="mb-3">
+                        <li>Restaurar o backup mais recente automaticamente</li>
+                        <li>Sobrescrever TODOS os dados atuais</li>
+                        <li>Reiniciar o sistema após conclusão</li>
+                        <li>Registrar o evento como emergência</li>
+                    </ul>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Digite "CONFIRMAR" para prosseguir</label>
+                        <input type="text" class="form-control" id="confirmText" placeholder="CONFIRMAR">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-danger" onclick="emergencyRestore()" id="emergencyBtn" disabled>
+                        <i class="fas fa-bolt me-2"></i> Restauração de Emergência
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Schedule Modal -->
+    <div class="modal fade" id="scheduleModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-clock me-2"></i> Agendar Backups</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="enableSchedule" checked>
+                        <label class="form-check-label" for="enableSchedule">
+                            Ativar backups automáticos
+                        </label>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Frequência</label>
+                        <select class="form-select" id="scheduleFrequency">
+                            <option value="daily" selected>Diariamente</option>
+                            <option value="weekly">Semanalmente</option>
+                            <option value="monthly">Mensalmente</option>
+                            <option value="custom">Personalizado</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Horário (UTC)</label>
+                        <input type="time" class="form-control" id="scheduleTime" value="02:30">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Manter backups por</label>
+                        <select class="form-select" id="retentionDays">
+                            <option value="7">7 dias</option>
+                            <option value="30" selected>30 dias</option>
+                            <option value="90">90 dias</option>
+                            <option value="365">1 ano</option>
+                            <option value="forever">Para sempre</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="saveSchedule()">
+                        <i class="fas fa-save me-2"></i> Salvar Configurações
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Loading functions
+        function showLoading(message = 'Processando...') {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            document.getElementById('loadingMessage').textContent = message;
+        }
+        
+        function hideLoading() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+        
+        // Create backup
+        function createBackup() {
+            if (confirm('Deseja criar um backup manual do banco de dados?')) {
+                showLoading('Criando backup...');
+                
+                // Simulate backup process
+                setTimeout(() => {
+                    document.getElementById('backupForm').submit();
+                }, 2000);
+            }
+        }
+        
+        // Show restore modal
+        function showRestoreModal() {
+            const modal = new bootstrap.Modal(document.getElementById('restoreModal'));
+            modal.show();
+            
+            // Enable restore button when backup is selected
+            document.getElementById('backupSelect').addEventListener('change', function() {
+                document.getElementById('restoreBtn').disabled = !this.value;
+            });
+        }
+        
+        // Show emergency modal
+        function showEmergencyModal() {
+            const modal = new bootstrap.Modal(document.getElementById('emergencyModal'));
+            modal.show();
+            
+            // Enable emergency button when text is correct
+            document.getElementById('confirmText').addEventListener('input', function() {
+                document.getElementById('emergencyBtn').disabled = this.value !== 'CONFIRMAR';
+            });
+        }
+        
+        // Show schedule modal
+        function showScheduleModal() {
+            const modal = new bootstrap.Modal(document.getElementById('scheduleModal'));
+            modal.show();
+        }
+        
+        // Show settings modal
+        function showSettingsModal() {
+            alert('Configurações de backup - Em desenvolvimento');
+        }
+        
+        // Show security settings
+        function showSecuritySettings() {
+            alert('Configurações de segurança - Em desenvolvimento');
+        }
+        
+        // Confirm restore
+        function confirmRestore() {
+            const backupDate = document.getElementById('backupSelect').value;
+            if (!backupDate) return;
+            
+            if (confirm(`ATENÇÃO: Esta ação irá restaurar o backup de ${backupDate}. Todos os dados atuais serão perdidos. Continuar?`)) {
+                showLoading('Restaurando backup...');
+                // In real app, this would submit a restore request
+                setTimeout(() => {
+                    hideLoading();
+                    alert('Restauração completada com sucesso!');
+                    bootstrap.Modal.getInstance(document.getElementById('restoreModal')).hide();
+                    location.reload();
+                }, 3000);
+            }
+        }
+        
+        // Emergency restore
+        function emergencyRestore() {
+            showLoading('Restauração de emergência em andamento...');
+            // In real app, this would trigger emergency restore
+            setTimeout(() => {
+                hideLoading();
+                alert('Restauração de emergência completada. O sistema será reiniciado.');
+                bootstrap.Modal.getInstance(document.getElementById('emergencyModal')).hide();
+                location.reload();
+            }, 5000);
+        }
+        
+        // Save schedule
+        function saveSchedule() {
+            showLoading('Salvando configurações...');
+            setTimeout(() => {
+                hideLoading();
+                alert('Configurações de agendamento salvas!');
+                bootstrap.Modal.getInstance(document.getElementById('scheduleModal')).hide();
+            }, 1500);
+        }
+        
+        // Download backup
+        function downloadBackup(date) {
+            showLoading('Preparando download...');
+            setTimeout(() => {
+                hideLoading();
+                alert(`Download do backup ${date} iniciado.`);
+                // In real app, this would trigger file download
+            }, 1500);
+        }
+        
+        // Restore from specific backup
+        function restoreFromBackup(date) {
+            if (confirm(`Restaurar backup de ${date}?`)) {
+                showLoading('Iniciando restauração...');
+                setTimeout(() => {
+                    hideLoading();
+                    alert(`Restauração do backup ${date} completada.`);
+                }, 3000);
+            }
+        }
+        
+        // Delete backup
+        function deleteBackup(date) {
+            if (confirm(`Excluir backup de ${date}?`)) {
+                showLoading('Excluindo backup...');
+                setTimeout(() => {
+                    hideLoading();
+                    alert(`Backup ${date} excluído com sucesso.`);
+                    // Refresh backup list
+                    refreshBackupList();
+                }, 1500);
+            }
+        }
+        
+        // Refresh backup list
+        function refreshBackupList() {
+            showLoading('Atualizando lista...');
+            setTimeout(() => {
+                hideLoading();
+                location.reload();
+            }, 1000);
+        }
+        
+        // Auto refresh backup list every 5 minutes
+        setInterval(refreshBackupList, 300000);
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Ctrl+B for backup
+            if (e.ctrlKey && e.key === 'b') {
+                e.preventDefault();
+                createBackup();
+            }
+            
+            // Ctrl+R for restore
+            if (e.ctrlKey && e.key === 'r') {
+                e.preventDefault();
+                showRestoreModal();
+            }
+        });
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Backup management page loaded');
+        });
+    </script>
+</body>
+</html>

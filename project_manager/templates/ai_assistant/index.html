@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+
+{% block title %}Assistente IA - {{ super() }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+<li class="breadcrumb-item active">Assistente IA</li>
+{% endblock %}
+
+{% block page_title %}Assistente de IA{% endblock %}
+{% block page_description %}Insights inteligentes e recomendações automáticas para seus projetos{% endblock %}
+
+{% block extra_css %}
+<style>
+.chat-container {
+    height: 500px;
+    overflow-y: auto;
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.message {
+    margin-bottom: 15px;
+    display: flex;
+    align-items: flex-start;
+}
+
+.message.user {
+    flex-direction: row-reverse;
+}
+
+.message-content {
+    max-width: 70%;
+    padding: 12px 18px;
+    border-radius: 18px;
+    position: relative;
+}
+
+.message.ai .message-content {
+    background: white;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+
+.message.user .message-content {
+    background: #007bff;
+    color: white;
+}
+
+.message-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 10px;
+    font-weight: bold;
+}
+
+.message.ai .message-avatar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.message.user .message-avatar {
+    background: #007bff;
+    color: white;
+}
+
+.insight-card {
+    border-left: 4px solid #007bff;
+    transition: all 0.3s ease;
+}
+
+.insight-card:hover {
+    transform: translateX(5px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Chat Interface -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header bg-gradient-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-robot me-2"></i>Chat com Assistente</h5>
+                    <button class="btn btn-sm btn-light" onclick="clearChat()">
+                        <i class="fas fa-trash me-1"></i>Limpar
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="chat-container" id="chatContainer">
+                    <div class="message ai">
+                        <div class="message-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="message-content">
+                            <strong class="d-block mb-1">Assistente IA</strong>
+                            Olá! Eu sou seu assistente inteligente. Posso ajudá-lo com:
+                            <ul class="mb-0 mt-2">
+                                <li>Análise de progresso de projetos</li>
+                                <li>Identificação de riscos</li>
+                                <li>Sugestões de otimização</li>
+                                <li>Previsões de cronograma</li>
+                                <li>Recomendações de recursos</li>
+                            </ul>
+                            Como posso ajudá-lo hoje?
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-white">
+                <form id="chatForm" onsubmit="sendMessage(event)">
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="messageInput"
+                               placeholder="Digite sua pergunta..." required>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane me-1"></i>Enviar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header bg-white">
+                <h6 class="mb-0"><i class="fas fa-bolt me-2"></i>Ações Rápidas</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <button class="btn btn-outline-primary w-100" onclick="quickAction('analyze_projects')">
+                            <i class="fas fa-chart-line me-2"></i>Analisar Projetos
+                        </button>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <button class="btn btn-outline-primary w-100" onclick="quickAction('identify_risks')">
+                            <i class="fas fa-exclamation-triangle me-2"></i>Identificar Riscos
+                        </button>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <button class="btn btn-outline-primary w-100" onclick="quickAction('optimize_resources')">
+                            <i class="fas fa-users-cog me-2"></i>Otimizar Recursos
+                        </button>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <button class="btn btn-outline-primary w-100" onclick="quickAction('forecast_timeline')">
+                            <i class="fas fa-calendar-check me-2"></i>Prever Cronograma
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Insights Sidebar -->
+    <div class="col-md-4">
+        <!-- AI Statistics -->
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h6 class="mb-0"><i class="fas fa-brain me-2"></i>Estatísticas IA</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <small>Análises Realizadas</small>
+                        <strong>{{ ai_stats.analyses_count }}</strong>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-primary" style="width: 75%"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <small>Recomendações Geradas</small>
+                        <strong>{{ ai_stats.recommendations_count }}</strong>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-success" style="width: 60%"></div>
+                    </div>
+                </div>
+                <div class="mb-0">
+                    <div class="d-flex justify-content-between mb-1">
+                        <small>Precisão Média</small>
+                        <strong>{{ ai_stats.accuracy }}%</strong>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-info" style="width: {{ ai_stats.accuracy }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Latest Insights -->
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h6 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Insights Recentes</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for insight in recent_insights %}
+                    <div class="list-group-item insight-card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">{{ insight.title }}</h6>
+                                <p class="mb-1 small text-muted">{{ insight.description }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>{{ insight.created_at|time_ago }}
+                                </small>
+                            </div>
+                            <span class="badge bg-{{ insight.priority_color }}">
+                                {{ insight.priority|upper }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card-footer bg-white text-center">
+                <a href="{{ url_for('ai_assistant.recommendations') }}" class="btn btn-sm btn-outline-primary">
+                    Ver Todas <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Trending Topics -->
+        <div class="card">
+            <div class="card-header bg-white">
+                <h6 class="mb-0"><i class="fas fa-fire me-2"></i>Tópicos em Alta</h6>
+            </div>
+            <div class="card-body">
+                {% for topic in trending_topics %}
+                <span class="badge bg-primary me-1 mb-2">{{ topic }}</span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function sendMessage(event) {
+    event.preventDefault();
+
+    const input = document.getElementById('messageInput');
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    // Add user message
+    addMessage('user', message);
+    input.value = '';
+
+    // Simulate AI response
+    setTimeout(() => {
+        fetch('/api/ai/chat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({ message: message })
+        })
+        .then(r => r.json())
+        .then(data => {
+            addMessage('ai', data.response);
+        });
+    }, 1000);
+}
+
+function addMessage(type, content) {
+    const container = document.getElementById('chatContainer');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${type}`;
+
+    const avatar = type === 'ai'
+        ? '<i class="fas fa-robot"></i>'
+        : '{{ current_user.full_name[0]|upper }}';
+
+    const name = type === 'ai' ? 'Assistente IA' : '{{ current_user.full_name }}';
+
+    messageDiv.innerHTML = `
+        <div class="message-avatar">${avatar}</div>
+        <div class="message-content">
+            <strong class="d-block mb-1">${name}</strong>
+            ${content}
+        </div>
+    `;
+
+    container.appendChild(messageDiv);
+    container.scrollTop = container.scrollHeight;
+}
+
+function quickAction(action) {
+    const messages = {
+        'analyze_projects': 'Analise o progresso de todos os meus projetos ativos',
+        'identify_risks': 'Identifique riscos nos meus projetos',
+        'optimize_resources': 'Sugira otimizações na alocação de recursos',
+        'forecast_timeline': 'Preveja o cronograma dos meus projetos'
+    };
+
+    document.getElementById('messageInput').value = messages[action];
+    document.getElementById('chatForm').dispatchEvent(new Event('submit'));
+}
+
+function clearChat() {
+    if (confirm('Deseja limpar todo o histórico de chat?')) {
+        document.getElementById('chatContainer').innerHTML = '';
+        location.reload();
+    }
+}
+</script>
+{% endblock %}
