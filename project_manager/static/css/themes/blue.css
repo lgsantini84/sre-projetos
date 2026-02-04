@@ -1,0 +1,250 @@
+/* Tema Blue */
+:root {
+    --bg-primary: #0a1929;
+    --bg-secondary: #172b4d;
+    --bg-tertiary: #1c3b5e;
+    
+    --text-primary: #e3f2fd;
+    --text-secondary: #90caf9;
+    --text-muted: #64b5f6;
+    
+    --border-color: #1e3a5f;
+    --border-hover: #2a4a7a;
+    
+    --card-bg: #172b4d;
+    --card-border: #1e3a5f;
+    --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    
+    --input-bg: #1c3b5e;
+    --input-border: #1e3a5f;
+    --input-focus: #1976d2;
+    
+    --table-bg: #172b4d;
+    --table-border: #1e3a5f;
+    --table-hover: #1c3b5e;
+    
+    --modal-backdrop: rgba(10, 25, 41, 0.8);
+}
+
+body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+.navbar {
+    background-color: var(--bg-secondary) !important;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.navbar-brand,
+.navbar-nav .nav-link {
+    color: var(--text-primary) !important;
+}
+
+.navbar-nav .nav-link:hover {
+    background-color: var(--bg-tertiary);
+}
+
+.card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--card-border);
+    box-shadow: var(--card-shadow);
+    color: var(--text-primary);
+}
+
+.card-header {
+    background-color: var(--bg-tertiary);
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary);
+}
+
+.table {
+    color: var(--text-primary);
+    background-color: var(--table-bg);
+}
+
+.table th {
+    border-bottom-color: var(--border-color);
+    color: var(--text-secondary);
+}
+
+.table td {
+    border-top-color: var(--border-color);
+}
+
+.table-hover tbody tr:hover {
+    background-color: var(--table-hover);
+}
+
+.form-control,
+.form-select {
+    background-color: var(--input-bg);
+    border-color: var(--input-border);
+    color: var(--text-primary);
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: var(--input-bg);
+    border-color: var(--input-focus);
+    color: var(--text-primary);
+    box-shadow: 0 0 0 0.25rem rgba(25, 118, 210, 0.25);
+}
+
+.form-control::placeholder {
+    color: var(--text-muted);
+}
+
+.btn-light {
+    background-color: var(--bg-tertiary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.btn-light:hover {
+    background-color: var(--bg-secondary);
+    border-color: var(--border-hover);
+    color: var(--text-primary);
+}
+
+.modal-content {
+    background-color: var(--card-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+}
+
+.modal-header,
+.modal-footer {
+    border-color: var(--border-color);
+}
+
+/* Ajustes específicos para o tema blue */
+.bg-light {
+    background-color: var(--bg-tertiary) !important;
+    color: var(--text-primary) !important;
+}
+
+.text-muted {
+    color: var(--text-muted) !important;
+}
+
+.border {
+    border-color: var(--border-color) !important;
+}
+
+.list-group-item {
+    background-color: var(--bg-tertiary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.dropdown-menu {
+    background-color: var(--bg-secondary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.dropdown-item {
+    color: var(--text-primary);
+}
+
+.dropdown-item:hover {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+}
+
+.select2-container--bootstrap-5 .select2-selection {
+    background-color: var(--input-bg);
+    border-color: var(--input-border);
+    color: var(--text-primary);
+}
+
+.select2-container--bootstrap-5 .select2-dropdown {
+    background-color: var(--bg-secondary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.select2-container--bootstrap-5 .select2-results__option {
+    color: var(--text-primary);
+}
+
+.select2-container--bootstrap-5 .select2-results__option--selected {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+}
+
+.select2-container--bootstrap-5 .select2-results__option--highlighted {
+    background-color: #1976d2;
+    color: white;
+}
+
+.flatpickr-calendar {
+    background-color: var(--bg-secondary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.flatpickr-day {
+    color: var(--text-primary);
+}
+
+.flatpickr-day:hover {
+    background-color: var(--bg-tertiary);
+}
+
+.flatpickr-day.selected {
+    background-color: #1976d2;
+    color: white;
+}
+
+.toast {
+    background-color: var(--bg-secondary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+    box-shadow: var(--card-shadow);
+}
+
+/* Kanban board no tema blue */
+.kanban-column {
+    background-color: var(--bg-tertiary);
+}
+
+.kanban-card {
+    background-color: var(--bg-secondary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+/* Progress bars */
+.progress {
+    background-color: var(--bg-tertiary);
+}
+
+.progress-bar {
+    background-color: #1976d2;
+}
+
+/* Status colors adaptadas para tema blue */
+.status-planning { background: #546e7a; color: white; }
+.status-active { background: #1976d2; color: white; }
+.status-completed { background: #388e3c; color: white; }
+.status-on_hold { background: #f57c00; color: white; }
+.status-cancelled { background: #d32f2f; color: white; }
+
+/* Timeline */
+.timeline-marker {
+    background-color: var(--text-secondary);
+}
+
+/* Code blocks */
+pre, code {
+    background-color: var(--bg-tertiary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+/* Stats widgets */
+.stats-widget {
+    background: linear-gradient(135deg, #1976d2 0%, #0d47a1 100%);
+}
